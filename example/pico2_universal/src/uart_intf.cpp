@@ -8,7 +8,8 @@
 #include "stats.hpp"
 
 // =============================================================================
-// Universal-specific host params (outputInterface, compositeDac), bus
+// Universal-specific host params (outputInterface, compositeDac,
+// dvi720pRate), bus
 // switching and flash persistence, injected via JsonIntfCallbacks.
 // =============================================================================
 
@@ -16,11 +17,14 @@ struct UniversalHostCtx {
   lcdtap::LcdTap* inst = nullptr;
   OutputInterface* currentOutIf = nullptr;
   CompositeDacKind* currentDac = nullptr;
+  Dvi720pRate* current720pRate = nullptr;
+  bool dvi720pSelected = false;
   SwitchIfaceFn switchIface = nullptr;
   SaveConfigFn saveConfig = nullptr;
   // setparams staging, seeded from the live values by beginSetParams.
   OutputInterface stagedOutIf = OutputInterface::DVI_D;
   CompositeDacKind stagedDac = CompositeDacKind::PWM;
+  Dvi720pRate staged720pRate = Dvi720pRate::HZ_60;
 };
 
 static UniversalHostCtx gHostCtx;
@@ -45,6 +49,16 @@ static int uniBuildHostParamChunk(int hostIdx, char* buf, int cap, void* ctx) {
         lcdtap::CONFIG_IDS[static_cast<int>(lcdtap::Configs::BUS_INTERFACE)],
         static_cast<int>(lcdtap::BusType::PARALLEL) - 1);
   }
+  if (hostIdx == 2) {
+    // Not gated, mirroring the OSD: gating on outputInterface would also
+    // grey it out on the parallel buses through the enable-key cascade,
+    // where DVI-D is the only (and active) output.
+    return snprintf(buf, static_cast<size_t>(cap),
+                    "{\"id\":\"dvi720pRate\",\"type\":\"ENUM\","
+                    "\"name\":\"720p Refresh Rate\",\"unit\":null,"
+                    "\"options\":{\"60Hz\":0,\"30Hz\":1},\"value\":%d",
+                    static_cast<int>(*hc.current720pRate));
+  }
   // Gated on the output interface, mirroring the OSD: the DAC only means
   // anything once a composite mode is selected. A client that honours the
   // enable-key cascade also greys this out when outputInterface itself is
@@ -64,6 +78,7 @@ static void uniBeginSetParams(void* ctx) {
   UniversalHostCtx& hc = *static_cast<UniversalHostCtx*>(ctx);
   hc.stagedOutIf = *hc.currentOutIf;
   hc.stagedDac = *hc.currentDac;
+  hc.staged720pRate = *hc.current720pRate;
 }
 
 static bool uniStageHostParam(const char* key, int32_t value, void* ctx) {
@@ -77,6 +92,12 @@ static bool uniStageHostParam(const char* key, int32_t value, void* ctx) {
   if (strcmp(key, "compositeDac") == 0) {
     if (value >= 0 && value < static_cast<int32_t>(COMPOSITE_DAC_KIND_COUNT)) {
       hc.stagedDac = static_cast<CompositeDacKind>(value);
+    }
+    return true;
+  }
+  if (strcmp(key, "dvi720pRate") == 0) {
+    if (value >= 0 && value < static_cast<int32_t>(DVI_720P_RATE_COUNT)) {
+      hc.staged720pRate = static_cast<Dvi720pRate>(value);
     }
     return true;
   }
@@ -98,13 +119,18 @@ static bool uniCommitParams(const lcdtap::LcdTapConfig& cfg,
   const bool busChanged = (cfg.busInterface != oldBus);
   const bool outIfChanged = (newOutIf != *hc.currentOutIf);
   const bool dacChanged = (newDac != *hc.currentDac);
+  const Dvi720pRate newRate = hc.staged720pRate;
+  const bool rateChanged = (newRate != *hc.current720pRate);
   // A bus or DAC change while composite is running also needs a reboot: the
   // DAC binds to its pins and peripheral at init, and the R-2R ladder
   // occupies GPIO5-11, overlapping the I2C pins. Switching in place would
   // hand GPIO8/9 to the I2C driver while the PIO still drives them.
+  // A 720p refresh-rate change while 720p DVI-D is running needs one too:
+  // the two rates use different clk_sys frequencies.
   const bool needReboot =
       outIfChanged ||
-      (outputInterfaceIsComposite(newOutIf) && (busChanged || dacChanged));
+      (outputInterfaceIsComposite(newOutIf) && (busChanged || dacChanged)) ||
+      (newOutIf == OutputInterface::DVI_D && hc.dvi720pSelected && rateChanged);
 
   if (!needReboot) {
     // Re-init even when the bus type is unchanged: a controller-family or
@@ -116,6 +142,7 @@ static bool uniCommitParams(const lcdtap::LcdTapConfig& cfg,
   if (!needReboot) {
     *hc.currentOutIf = newOutIf;
     *hc.currentDac = newDac;
+    *hc.current720pRate = newRate;
   }
 
   // "save": false skips persistence, except when a reboot is needed: the
@@ -125,6 +152,7 @@ static bool uniCommitParams(const lcdtap::LcdTapConfig& cfg,
     toSave.libConfig = hc.inst->getConfig();
     toSave.outputInterface = static_cast<uint8_t>(newOutIf);
     toSave.compositeDac = static_cast<uint8_t>(newDac);
+    toSave.dvi720pRate = static_cast<uint8_t>(newRate);
     hc.saveConfig(toSave);
   }
 
@@ -144,10 +172,13 @@ static void uniStatsReset(void* /*ctx*/) { statsReset(); }
 
 void uartIfInit(lcdtap::LcdTap* lcdtap, lcdtap::BusType* currentIface,
                 OutputInterface* currentOutIf, CompositeDacKind* currentDac,
+                Dvi720pRate* current720pRate, bool dvi720pSelected,
                 SwitchIfaceFn switchIface, SaveConfigFn saveConfig) {
   gHostCtx.inst = lcdtap;
   gHostCtx.currentOutIf = currentOutIf;
   gHostCtx.currentDac = currentDac;
+  gHostCtx.current720pRate = current720pRate;
+  gHostCtx.dvi720pSelected = dvi720pSelected;
   gHostCtx.switchIface = switchIface;
   gHostCtx.saveConfig = saveConfig;
 

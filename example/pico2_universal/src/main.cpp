@@ -18,6 +18,7 @@
 #include "composite_dac_kind.hpp"
 #include "config.h"
 #include "displaylink_out.hpp"
+#include "dvi_720p_rate.hpp"
 #include "flash_config.hpp"
 #include "lcdtap/pico2/splash.hpp"
 #include "output_interface.hpp"
@@ -148,6 +149,9 @@ static void *gVideoState = &gHstx;
 // Currently active output interface and composite DAC (mirror ConfigFile).
 static OutputInterface gOutputIf = OutputInterface::DVI_D;
 static CompositeDacKind gCvbsDac = CompositeDacKind::PWM;
+// Stored 720p refresh rate (mirror of ConfigFile). The rate actually running
+// can differ: 480p ignores it and the RIGHT-key boot override forces 30 Hz.
+static Dvi720pRate gDvi720pRate = Dvi720pRate::HZ_60;
 
 // =============================================================================
 // OSD user items
@@ -159,6 +163,8 @@ static constexpr uint16_t OSD_ITEM_ID_OUTPUT_IF =
     lcdtap::OSD_USER_ITEM_ID_BASE + 0u;
 static constexpr uint16_t OSD_ITEM_ID_CVBS_DAC =
     lcdtap::OSD_USER_ITEM_ID_BASE + 1u;
+static constexpr uint16_t OSD_ITEM_ID_DVI_720P_RATE =
+    lcdtap::OSD_USER_ITEM_ID_BASE + 2u;
 
 static void onOsdMenuOpen(lcdtap::Osd *osd, void * /*userData*/) {
   // Called after initMenuItems() has populated every system item, so Apply
@@ -208,13 +214,32 @@ static void onOsdMenuOpen(lcdtap::Osd *osd, void * /*userData*/) {
   dac.config.enableKeyValueMax = static_cast<int16_t>(OutputInterface::PAL);
   dac.isEnabled = compositeDacAllowed(CompositeDacKind::R2R, gCurrentIface);
 
-  // Insert before the anchor setting. The first insert shifts the anchor down
-  // by one, so it has to be looked up again for the second. The UART parameter
-  // list uses the same anchor, so both orders match.
+  lcdtap::OsdMenuItem rate = {};
+  rate.id = OSD_ITEM_ID_DVI_720P_RATE;
+  rate.isAction = false;
+  rate.config.type = lcdtap::ValueType::ENUM;
+  rate.config.name = "720p Refresh Rate";
+  rate.config.unit = "";
+  rate.config.options = DVI_720P_RATE_NAMES;
+  rate.config.min = 0;
+  rate.config.max = DVI_720P_RATE_COUNT - 1;
+  rate.config.step = 1;
+  rate.config.value = static_cast<int16_t>(gDvi720pRate);
+  // Deliberately not gated on the Output item: that item is itself disabled
+  // on the parallel buses, and the cascade would grey this one out exactly
+  // where DVI-D is the only output. With another output selected the value
+  // is inert and merely stored.
+  rate.config.enableKeyId = -1;
+  rate.isEnabled = true;
+
+  // Insert before the anchor setting. Each insert shifts the anchor down by
+  // one, so it has to be looked up again every time. The UART parameter list
+  // uses the same anchor, so both orders match.
   uint16_t insertId =
       lcdtap::OSD_ITEM_ID_SYS_BASE + static_cast<int16_t>(HOST_PARAM_ANCHOR);
   osd->insertItem(osd->getItemIndexById(insertId), out);
   osd->insertItem(osd->getItemIndexById(insertId), dac);
+  osd->insertItem(osd->getItemIndexById(insertId), rate);
 }
 
 static bool onOsdActionActivated(lcdtap::Osd *osd,
@@ -360,16 +385,6 @@ int main() {
   const uint16_t lcdW = LCDTAP_LCD_SIZE_W;
   const uint16_t lcdH = LCDTAP_LCD_SIZE_H;
 
-  // Right button selects alt 720p timing (319.2 MHz CVT-RB) for monitors
-  // that reject the standard 480 MHz timing.
-  const struct dvi_timing *timing;
-  if (dvi720p) {
-    timing = !gpio_get(PIN_KEY_RIGHT) ? &dvi_timing_1280x720p_reduced_30hz_alt
-                                      : &dvi_timing_1280x720p_reduced_30hz;
-  } else {
-    timing = &dvi_timing_640x480p_60hz;
-  }
-
   // -------------------------------------------------------------------------
   // 1b. Read flash config — check for USB mass storage boot mode
   // -------------------------------------------------------------------------
@@ -396,6 +411,8 @@ int main() {
     gCvbsDac = compositeDacSanitize(
         static_cast<CompositeDacKind>(savedCfg.compositeDac),
         savedCfg.libConfig.busInterface);
+    gDvi720pRate =
+        dvi720pRateSanitize(static_cast<Dvi720pRate>(savedCfg.dvi720pRate));
   }
 
   const lcdtap::pico2::CompositeTiming *cvbsTiming = nullptr;
@@ -406,9 +423,30 @@ int main() {
   }
   const bool displayLink = (gOutputIf == OutputInterface::DISPLAY_LINK);
 
+  // DVI-D timing. Holding the RIGHT key at boot selects the alt 720p30 timing
+  // (319.2 MHz CVT-RB) for monitors that reject the standard 480 MHz one; it
+  // also overrides the 60 Hz setting (the default), which makes it the way
+  // back from 60 Hz on a monitor (or a board) that cannot take it. DisplayLink
+  // only borrows the DVI-D clock setup and must stay at 312 MHz, so 60 Hz is
+  // limited to real DVI-D output.
+  const struct dvi_timing *timing = &dvi_timing_640x480p_60hz;
+  bool dvi720p60 = false;
+  if (dvi720p) {
+    if (!gpio_get(PIN_KEY_RIGHT)) {
+      timing = &dvi_timing_1280x720p_reduced_30hz_alt;
+    } else if (gOutputIf == OutputInterface::DVI_D &&
+               gDvi720pRate == Dvi720pRate::HZ_60) {
+      timing = &dvi_timing_1280x720p_cea_60hz;
+      dvi720p60 = true;
+    } else {
+      timing = &dvi_timing_1280x720p_reduced_30hz;
+    }
+  }
+
   // -------------------------------------------------------------------------
   // 2. Clock init
   //    DVI-D : PLL_USB → clk_sys=312MHz; PLL_SYS → clk_hstx=bit_clk/2
+  //    DVI-D 720p60 : PLL_SYS → clk_sys=clk_hstx=372MHz (pixel clock ÷5)
   //    NTSC  : PLL_SYS → clk_sys=315.000MHz (÷22 = 4x fsc, exact)
   //    PAL   : PLL_SYS → clk_sys=301.500MHz (÷17 = 4x fsc, +46 ppm)
   //    Composite ignores PIN_CFG_OUT_RESO_SEL and the RIGHT-key timing
@@ -423,7 +461,11 @@ int main() {
     gVideo = &BACKEND_COMPOSITE;
     gVideoState = &gCvbs;
   } else {
-    lcdtap::pico2::hstxOutClockInit(timing);
+    if (dvi720p60) {
+      lcdtap::pico2::hstxOutClockInit372(timing);
+    } else {
+      lcdtap::pico2::hstxOutClockInit(timing);
+    }
     if (displayLink) {
       gVideo = &BACKEND_DISPLAYLINK;
       gVideoState = &gDl;
@@ -600,8 +642,8 @@ int main() {
   // -------------------------------------------------------------------------
   // 11. USB CDC serial interface
   // -------------------------------------------------------------------------
-  uartIfInit(&inst, &gCurrentIface, &gOutputIf, &gCvbsDac, switchInterface,
-             saveConfigSafe);
+  uartIfInit(&inst, &gCurrentIface, &gOutputIf, &gCvbsDac, &gDvi720pRate,
+             dvi720p, switchInterface, saveConfigSafe);
 
   // -------------------------------------------------------------------------
   // 12. Main loop (Core 0)
@@ -661,6 +703,12 @@ int main() {
         CompositeDacKind newDac =
             dacItem ? static_cast<CompositeDacKind>(dacItem->config.value)
                     : gCvbsDac;
+        const lcdtap::OsdMenuItem *rateItem = nullptr;
+        gOsd.getItemById(OSD_ITEM_ID_DVI_720P_RATE, &rateItem);
+        const Dvi720pRate newRate =
+            rateItem ? dvi720pRateSanitize(
+                           static_cast<Dvi720pRate>(rateItem->config.value))
+                     : gDvi720pRate;
         // Items retain their value while greyed out, so a switch to a bus
         // that forbids the current selection must not carry it into flash.
         // Order matters: the DAC is clamped against the already-clamped bus.
@@ -670,11 +718,13 @@ int main() {
         const bool busChanged = (newIface != gCurrentIface);
         const bool outIfChanged = (newOutIf != gOutputIf);
         const bool dacChanged = (newDac != gCvbsDac);
+        const bool rateChanged = (newRate != gDvi720pRate);
 
         ConfigFile toSave = {};
         toSave.libConfig = gInst->getConfig();
         toSave.outputInterface = static_cast<uint8_t>(newOutIf);
         toSave.compositeDac = static_cast<uint8_t>(newDac);
+        toSave.dvi720pRate = static_cast<uint8_t>(newRate);
         saveConfigSafe(toSave);
 
         // Reboot when the output interface changes, because clk_sys differs
@@ -683,9 +733,13 @@ int main() {
         // and peripheral at init, and the R-2R ladder covers the I2C pins,
         // so handing GPIO8/9 to the I2C driver while the PIO still drives
         // them would be a pin conflict. A DAC change with DVI-D selected is
-        // inert and only needs persisting.
-        if (outIfChanged || (outputInterfaceIsComposite(newOutIf) &&
-                             (busChanged || dacChanged))) {
+        // inert and only needs persisting. A 720p refresh-rate change needs
+        // one while 720p DVI-D is running, since 30 Hz and 60 Hz use
+        // different clk_sys frequencies.
+        if (outIfChanged ||
+            (outputInterfaceIsComposite(newOutIf) &&
+             (busChanged || dacChanged)) ||
+            (newOutIf == OutputInterface::DVI_D && dvi720p && rateChanged)) {
           watchdog_reboot(0, 0, 50);
           while (true) tight_loop_contents();
         }
@@ -694,6 +748,7 @@ int main() {
         // peripheral (address register, WR# inversion).
         switchInterface(newIface);
         gCvbsDac = newDac;
+        gDvi720pRate = newRate;
       }
     }
   }

@@ -7,7 +7,7 @@ A universal LCD-to-DVI converter example for Raspberry Pi Pico 2. With an OSD (O
 - Supports four input interfaces selectable via OSD: I2C, 4-Line SPI, 3-Line SPI, 8-bit Parallel
 - Runtime configuration via OSD menu: interface, controller type, pixel format, LCD size, inversion, R/B swap, rotation, scale mode
 - Settings (including selected interface) saved to flash on Apply and restored at next boot
-- DVI output: 640×480@60Hz or 1280×720@30Hz selectable via GPIO21 at boot
+- DVI output: 640×480@60Hz or 1280×720 selectable via GPIO21 at boot; the 720p refresh rate (60Hz by default, or 30Hz) is set by the `720p Refresh Rate` OSD item. 60Hz overclocks the RP2350 to 372 MHz at 1.30 V; if the picture is lost, hold the RIGHT key at boot to force 30Hz
 - Composite video output (NTSC/PAL) on otherwise-unused GPIOs, selectable from the OSD: a 1-pin PWM DAC or a 7-bit R-2R ladder
 - DisplayLink output: drives a USB graphics adapter (DisplayLink DL-1x0/1x5) at 1280×720 or 1920×1080@60Hz via a PIO USB Full-Speed host on GPIO10/11 (best-effort update rate)
 - USB CDC serial interface for remote configuration and framebuffer readout from a PC or smartphone
@@ -33,7 +33,7 @@ A universal LCD-to-DVI converter example for Raspberry Pi Pico 2. With an OSD (O
 | 10    | OUT       | CVBS_PWM | | | Composite PWM output (SPI/I2C, when selected) |
 | 10/11 | I/O       | USB_DP / USB_DM | | | DisplayLink USB host D+/D- (SPI/I2C, when selected) |
 | 12–19 | OUT       | (DVI signals) | | | RP2350 HSTX |
-| 20    | IN        | CFG_OUT_RESO_SEL | v | v | High=640×480@60Hz,<br>Low=1280×720@30Hz |
+| 20    | IN        | CFG_OUT_RESO_SEL | v | v | High=640×480@60Hz,<br>Low=1280×720@60Hz/30Hz |
 | 21    | IN        | KEY_DOWN | v | v | Low=pressed |
 | 22    | IN        | KEY_LEFT | v | v | Low=pressed |
 | 26    | IN        | KEY_UP | v | v | Low=pressed |

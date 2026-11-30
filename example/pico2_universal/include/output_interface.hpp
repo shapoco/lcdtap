@@ -21,8 +21,8 @@ enum class OutputInterface : uint8_t {
 static constexpr uint8_t OUTPUT_INTERFACE_COUNT = 4u;
 
 // Number of host-side settings that sit alongside the library's Configs
-// list: outputInterface and compositeDac.
-static constexpr int NUM_HOST_PARAMS = 2;
+// list: outputInterface, compositeDac and dvi720pRate.
+static constexpr int NUM_HOST_PARAMS = 3;
 
 // Both the OSD menu (onOsdMenuOpen in main.cpp) and the UART parameter list
 // (buildParamChunk in uart_intf.cpp) place the host-side settings immediately

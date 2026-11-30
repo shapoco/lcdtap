@@ -111,7 +111,7 @@ static constexpr uint8_t USB_PIO_INDEX = 0u;
 // Driven LOW = alternate mode.
 // =============================================================================
 
-// LOW=1280×720@30Hz / HIGH=640×480@60Hz (default)
+// LOW=1280×720 (30Hz or 60Hz, see Dvi720pRate) / HIGH=640×480@60Hz (default)
 static constexpr uint PIN_CFG_OUT_RESO_SEL = 20u;
 
 // =============================================================================

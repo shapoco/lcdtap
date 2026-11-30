@@ -13,8 +13,17 @@ namespace lcdtap::pico2 {
 
 void sysClockInit312();
 
-// Restore the QMI flash timing for 312 MHz operation. Must be called after
-// anything that resets the QMI divisor (e.g. flash_exit_xip via
+// 372 MHz variant for 1280x720p@60Hz DVI (pixel clock = clk_sys / 5).
+// clk_sys comes from PLL_SYS here (VCO 1488 MHz / 4), so PLL_SYS is *not*
+// free: the HSTX clock has to be taken from the same 372 MHz output.
+// clk_peri / clk_usb / clk_adc are the same as in the 312 MHz setup. Raises
+// the core voltage to 1.30 V. The QMI divisor of 3 still applies
+// (372 / 3 = 124 MHz), so sysClockSetQmiTiming() serves both setups.
+static constexpr unsigned SYS_CLOCK_372_HZ = 372000000u;
+void sysClockInit372();
+
+// Restore the QMI flash timing for 312 / 372 MHz operation. Must be called
+// after anything that resets the QMI divisor (e.g. flash_exit_xip via
 // flash_range_erase/program). SRAM-resident; must not access flash while the
 // slow/default timing question is unsettled, so callers run it from SRAM.
 void sysClockSetQmiTiming();

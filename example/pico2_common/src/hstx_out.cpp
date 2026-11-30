@@ -25,29 +25,39 @@ namespace lcdtap::pico2 {
 static constexpr int HSTX_FIRST_PIN = 12;
 static constexpr int NUM_CHANS = HSTX_NUM_CHANS;
 
-// Command list templates: timing pixel counts are OR'd in at hstxOutInit time.
+// Command lists, built at hstxOutInit time from the timing (pixel counts and
+// sync polarity).
 // vblank: [CMD_RAW_REPEAT|h_front_porch, sync_word,
 // CMD_RAW_REPEAT|h_sync_width, sync_word, CMD_RAW_REPEAT|(h_back+h_active),
 // sync_word] vactive header: same 3 blanking pairs, then
 // CMD_TMDS|h_active_pixels
 
-static const uint32_t sVblankNoSyncSrc[] = {
-    HSTX_CMD_RAW_REPEAT, SYNC_V1_H1,          HSTX_CMD_RAW_REPEAT,
-    SYNC_V1_H0,          HSTX_CMD_RAW_REPEAT, SYNC_V1_H1,
-};
-static uint32_t sVblankNoSync[count_of(sVblankNoSyncSrc)];
-
-static const uint32_t sVblankSyncSrc[] = {
-    HSTX_CMD_RAW_REPEAT, SYNC_V0_H1,          HSTX_CMD_RAW_REPEAT,
-    SYNC_V0_H0,          HSTX_CMD_RAW_REPEAT, SYNC_V0_H1,
-};
-static uint32_t sVblankSync[count_of(sVblankSyncSrc)];
-
-static const uint32_t sVactiveHeaderSrc[HSTX_VACTIVE_HEADER_WORDS] = {
-    HSTX_CMD_RAW_REPEAT, SYNC_V1_H1, HSTX_CMD_RAW_REPEAT, SYNC_V1_H0,
-    HSTX_CMD_RAW_REPEAT, SYNC_V1_H1, HSTX_CMD_TMDS,
-};
+static constexpr uint32_t BLANK_LINE_WORDS = 6u;
+static uint32_t sVblankNoSync[BLANK_LINE_WORDS];
+static uint32_t sVblankSync[BLANK_LINE_WORDS];
 static uint32_t sVactiveHeader[HSTX_VACTIVE_HEADER_WORDS];
+
+// Control word for the given logical VSYNC / HSYNC line levels.
+static uint32_t syncWord(bool v, bool h) {
+  static const uint32_t WORDS[4] = {SYNC_V0_H0, SYNC_V0_H1, SYNC_V1_H0,
+                                    SYNC_V1_H1};
+  return WORDS[(v ? 2u : 0u) | (h ? 1u : 0u)];
+}
+
+// One blanking line: front porch, sync pulse, back porch (+ extraBackPixels).
+// vActive says whether this line lies inside the vertical sync pulse.
+static void buildBlankLine(uint32_t *dst, const dvi_timing *t, bool vActive,
+                           uint32_t extraBackPixels) {
+  // polarity true = positive pulse: the line idles low and pulses high.
+  const bool v = (vActive == t->v_sync_polarity);
+  const bool hIdle = !t->h_sync_polarity;
+  dst[0] = HSTX_CMD_RAW_REPEAT | (uint32_t)t->h_front_porch;
+  dst[1] = syncWord(v, hIdle);
+  dst[2] = HSTX_CMD_RAW_REPEAT | (uint32_t)t->h_sync_width;
+  dst[3] = syncWord(v, !hIdle);
+  dst[4] = HSTX_CMD_RAW_REPEAT | ((uint32_t)t->h_back_porch + extraBackPixels);
+  dst[5] = syncWord(v, hIdle);
+}
 
 static HstxOutState *sHstx = nullptr;
 
@@ -143,6 +153,19 @@ static void __not_in_flash_func(core1Main)() {
 // without video output can share it; only the HSTX bit clock is set up here.
 // ---------------------------------------------------------------------------
 
+void __no_inline_not_in_flash_func(hstxOutClockInit372)(
+    const dvi_timing *timing) {
+  if (timing->bit_clk_khz != 2u * (SYS_CLOCK_372_HZ / 1000u)) {
+    panic("hstxOutClockInit372: bit_clk=%u kHz is not 744 MHz",
+          (unsigned)timing->bit_clk_khz);
+  }
+  sysClockInit372();
+
+  // PLL_SYS already runs at 372 MHz for clk_sys; clk_hstx shares it undivided.
+  clock_configure(clk_hstx, 0, CLOCKS_CLK_HSTX_CTRL_AUXSRC_VALUE_CLKSRC_PLL_SYS,
+                  SYS_CLOCK_372_HZ, SYS_CLOCK_372_HZ);
+}
+
 void __no_inline_not_in_flash_func(hstxOutClockInit)(const dvi_timing *timing) {
   sysClockInit312();
 
@@ -236,23 +259,12 @@ void hstxOutInit(HstxOutState *s, const dvi_timing *timing,
       timing->v_front_porch + timing->v_sync_width + timing->v_back_porch;
   s->vTotalActiveLines = s->vInactiveTotal + timing->v_active_lines;
 
-  // Build command lists from templates, OR-ing in pixel counts.
-  memcpy(sVblankNoSync, sVblankNoSyncSrc, sizeof(sVblankNoSync));
-  sVblankNoSync[0] |= (uint32_t)timing->h_front_porch;
-  sVblankNoSync[2] |= (uint32_t)timing->h_sync_width;
-  sVblankNoSync[4] |=
-      (uint32_t)(timing->h_back_porch + timing->h_active_pixels);
-
-  memcpy(sVblankSync, sVblankSyncSrc, sizeof(sVblankSync));
-  sVblankSync[0] |= (uint32_t)timing->h_front_porch;
-  sVblankSync[2] |= (uint32_t)timing->h_sync_width;
-  sVblankSync[4] |= (uint32_t)(timing->h_back_porch + timing->h_active_pixels);
-
-  memcpy(sVactiveHeader, sVactiveHeaderSrc, sizeof(sVactiveHeader));
-  sVactiveHeader[0] |= (uint32_t)timing->h_front_porch;
-  sVactiveHeader[2] |= (uint32_t)timing->h_sync_width;
-  sVactiveHeader[4] |= (uint32_t)timing->h_back_porch;
-  sVactiveHeader[6] |= (uint32_t)timing->h_active_pixels;
+  // Build the command lists.
+  buildBlankLine(sVblankNoSync, timing, false,
+                 (uint32_t)timing->h_active_pixels);
+  buildBlankLine(sVblankSync, timing, true, (uint32_t)timing->h_active_pixels);
+  buildBlankLine(sVactiveHeader, timing, false, 0u);
+  sVactiveHeader[6] = HSTX_CMD_TMDS | (uint32_t)timing->h_active_pixels;
 
   // DMA line buffers: 3 slots of (header + pixel data).
   // Pixels are RGB565 uint16_t pairs packed into uint32_t words.

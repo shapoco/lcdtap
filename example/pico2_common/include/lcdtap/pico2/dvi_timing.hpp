@@ -76,3 +76,6 @@ extern const struct dvi_timing dvi_timing_2560x1440p_yolo_24hz;
 extern const struct dvi_timing dvi_timing_1280x720p_reduced_30hz;
 // 720p@30Hz alt: original CVT-RB at 319.2 MHz. H-sync = 22.2 kHz.
 extern const struct dvi_timing dvi_timing_1280x720p_reduced_30hz_alt;
+// 720p@60Hz CEA-861 (VIC 4) at bit_clk = 744 MHz. Requires
+// hstxOutClockInit372() instead of hstxOutClockInit().
+extern const struct dvi_timing dvi_timing_1280x720p_cea_60hz;

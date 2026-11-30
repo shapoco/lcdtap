@@ -239,33 +239,46 @@ const struct dvi_timing dvi_timing_2560x1440p_yolo_24hz = {
 // 720p@30Hz CVT-RB H-timing, extended V blanking for 30 Hz.
 // bit_clk = 480 MHz, pixel_clk = 48 MHz, H-sync = 33.3 kHz, V total = 1111.
 const struct dvi_timing dvi_timing_1280x720p_reduced_30hz = {
-    .h_sync_polarity = true,
-    .h_front_porch = 48,
-    .h_sync_width = 32,
-    .h_back_porch = 80,
-    .h_active_pixels = 1280,
+    // Negative on purpose: the HSTX backend used to ignore the polarity
+    // fields and always emitted -H/-V, and these timings were tuned against
+    // real monitors in that state.
+    .h_sync_polarity = false, .h_front_porch = 48,     .h_sync_width = 32,
+    .h_back_porch = 80,       .h_active_pixels = 1280,
 
-    .v_sync_polarity = false,
-    .v_front_porch = 3,
-    .v_sync_width = 5,
-    .v_back_porch = 383,
-    .v_active_lines = 720,
+    .v_sync_polarity = false, .v_front_porch = 3,      .v_sync_width = 5,
+    .v_back_porch = 383,      .v_active_lines = 720,
 
     .bit_clk_khz = 480000};
 
 // 720p@30Hz alt: original CVT-RB at half the 60Hz bit clock (319.2 MHz).
 // H-sync = 22.2 kHz. For monitors that reject the standard timing above.
 const struct dvi_timing dvi_timing_1280x720p_reduced_30hz_alt = {
-    .h_sync_polarity = true,
-    .h_front_porch = 48,
-    .h_sync_width = 32,
-    .h_back_porch = 80,
-    .h_active_pixels = 1280,
+    // Negative on purpose: the HSTX backend used to ignore the polarity
+    // fields and always emitted -H/-V, and these timings were tuned against
+    // real monitors in that state.
+    .h_sync_polarity = false, .h_front_porch = 48,     .h_sync_width = 32,
+    .h_back_porch = 80,       .h_active_pixels = 1280,
 
-    .v_sync_polarity = false,
-    .v_front_porch = 3,
-    .v_sync_width = 5,
-    .v_back_porch = 13,
-    .v_active_lines = 720,
+    .v_sync_polarity = false, .v_front_porch = 3,      .v_sync_width = 5,
+    .v_back_porch = 13,       .v_active_lines = 720,
 
     .bit_clk_khz = 319200};
+
+// 720p@60Hz CEA-861 VIC 4 timing (H total 1650, V total 750, +H/+V).
+// bit_clk = 744 MHz -> pixel_clk = 74.4 MHz (+0.2 % of the nominal 74.25 MHz),
+// 60.12 Hz, H-sync = 45.1 kHz. Meant for hstxOutClockInit372(), which runs
+// clk_sys and clk_hstx from the same 372 MHz PLL output.
+const struct dvi_timing dvi_timing_1280x720p_cea_60hz = {
+    .h_sync_polarity = true,
+    .h_front_porch = 110,
+    .h_sync_width = 40,
+    .h_back_porch = 220,
+    .h_active_pixels = 1280,
+
+    .v_sync_polarity = true,
+    .v_front_porch = 5,
+    .v_sync_width = 5,
+    .v_back_porch = 20,
+    .v_active_lines = 720,
+
+    .bit_clk_khz = 744000};

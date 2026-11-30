@@ -81,10 +81,15 @@ struct HstxOutState {
 };
 
 // Configure clocks for HSTX output.
-// PLL_USB -> clk_sys=360 MHz, clk_usb=48 MHz, clk_peri=144 MHz.
+// PLL_USB -> clk_sys=312 MHz, clk_usb=48 MHz, clk_peri=156 MHz.
 // PLL_SYS -> clk_hstx = timing->bit_clk_khz / 2.
 // Call before hstxOutInit() and before any peripheral (SPI/I2C/USB) init.
 void hstxOutClockInit(const dvi_timing *timing);
+
+// Variant for timings with bit_clk = 744 MHz (1280x720p@60Hz):
+// PLL_SYS -> clk_sys = clk_hstx = 372 MHz; PLL_USB -> clk_usb=48 MHz,
+// clk_peri=156 MHz. Panics on any other bit clock. Same call-order rules.
+void hstxOutClockInit372(const dvi_timing *timing);
 
 // Initialize HSTX, DMA, and GPIO 12-19. Does not start DMA.
 // Call after hstxOutClockInit() and after LcdTap init.

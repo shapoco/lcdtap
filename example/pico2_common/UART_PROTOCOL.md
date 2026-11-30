@@ -109,8 +109,18 @@ Two host-side settings appear in the list as well. They are not `lcdtap::Configs
     "enableKeyId": "outputInterface",
     "enableKeyValueMin": 1,
     "enableKeyValueMax": 2
+},
+{
+    "id": "dvi720pRate",
+    "type": "ENUM",
+    "name": "720p Refresh Rate",
+    "unit": null,
+    "options": {"60Hz": 0, "30Hz": 1},
+    "value": 0
 }
 ```
+
+`dvi720pRate` selects the refresh rate of the 1280×720 DVI-D mode (default `60Hz`). It is stored regardless of the current output, and takes effect when DVI-D is selected and the resolution pin selects 720p.
 
 Note that `compositeDac` is gated on `outputInterface` — an `enableKeyId` can name any parameter, host-side settings included.
 
@@ -219,7 +229,7 @@ Set LcdTap configuration parameters in bulk from the host.
     }
     ```
 
-    - Keys are the `id` values returned by `getparams` (the `CONFIG_IDS` identifiers, plus `"outputInterface"` and `"compositeDac"`).
+    - Keys are the `id` values returned by `getparams` (the `CONFIG_IDS` identifiers, plus `"outputInterface"`, `"compositeDac"` and `"dvi720pRate"`).
     - It is not necessary to include all parameters; omitted parameters retain their current values.
     - Unknown keys are silently ignored, so a config exported from another example imports cleanly.
     - The optional key `"save"` (boolean, default `true`) is a protocol-level option, not a parameter: `"save": false` applies the settings without persisting them to flash. Intended for automated callers (e.g. test rigs) that reconfigure the device continuously — every persisted `setparams` costs one flash sector erase. When the change requires a reboot (see below), the settings are persisted even with `"save": false`, because the reboot re-reads flash and would otherwise revert them.
@@ -233,6 +243,7 @@ Set LcdTap configuration parameters in bulk from the host.
 **Some changes reset the device.** The firmware saves the new values, sends the `ok` response, and then reboots. The USB CDC connection will drop and re-enumerate; reconnect before sending further commands. A reset happens when:
 
 - `outputInterface` changes — each output binds its clocks and peripherals at startup (DVI-D and DisplayLink share clk_sys 312 MHz, NTSC 315 MHz, PAL 301.5 MHz).
+- `dvi720pRate` changes **while 720p DVI-D is running** — the two rates use different system clocks.
 - `busInterface` or `compositeDac` changes **while a composite mode is selected** — the DAC binds to its pins and peripheral at startup.
 
 Changing `compositeDac` while `outputInterface` is `DVI-D` does not reset; nothing composite is running.
