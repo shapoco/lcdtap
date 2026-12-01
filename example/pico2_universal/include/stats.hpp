@@ -18,6 +18,7 @@
 
 #include "displaylink_out.hpp"
 #include "output_interface.hpp"
+#include "uvc_out.hpp"
 
 struct StatsSources {
   lcdtap::LcdTap* lcdtap;
@@ -27,6 +28,7 @@ struct StatsSources {
   lcdtap::pico2::HstxOutState* hstx;
   lcdtap::pico2::CompositeOutState* cvbs;
   DisplaylinkOutState* displaylink;
+  UvcOutState* uvc;
   OutputInterface outputIf;  // fixed at boot (changes require a reboot)
 };
 

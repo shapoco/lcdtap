@@ -59,6 +59,11 @@ static void sampleRaw(RawCounters* c) {
       c->txUnderrun = 0;
       c->txFrames = gSrc.displaylink->frameCount;
       break;
+    case OutputInterface::UVC:
+      // Underrun = YUY2 payloads padded because the producer fell behind.
+      c->txUnderrun = gSrc.uvc->underrunCount;
+      c->txFrames = gSrc.uvc->framesSent;
+      break;
     default:
       c->txUnderrun = gSrc.hstx->underrunCount;
       c->txFrames = gSrc.hstx->frame;

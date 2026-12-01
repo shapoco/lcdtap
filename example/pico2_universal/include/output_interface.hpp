@@ -16,9 +16,10 @@ enum class OutputInterface : uint8_t {
   NTSC = 1,
   PAL = 2,
   DISPLAY_LINK = 3,
+  UVC = 4,  // USB Video Class camera on the native USB port
 };
 
-static constexpr uint8_t OUTPUT_INTERFACE_COUNT = 4u;
+static constexpr uint8_t OUTPUT_INTERFACE_COUNT = 5u;
 
 // Number of host-side settings that sit alongside the library's Configs
 // list: outputInterface, compositeDac and dvi720pRate.
@@ -34,20 +35,23 @@ static constexpr lcdtap::Configs HOST_PARAM_ANCHOR =
 // Static storage duration is required: ConfigEntry::options holds this
 // pointer and formatConfigValue() dereferences it on every OSD render.
 static const char *OUTPUT_INTERFACE_NAMES[] = {"DVI-D", "NTSC", "PAL",
-                                               "DisplayLink"};
+                                               "DisplayLink", "UVC"};
 
 inline bool outputInterfaceIsComposite(OutputInterface v) {
   return v == OutputInterface::NTSC || v == OutputInterface::PAL;
 }
 
-// Everything except DVI-D conflicts with the parallel buses (PARALLEL and
+// Composite and DisplayLink conflict with the parallel buses (PARALLEL and
 // PARALLEL_2CS): composite output drives GPIO5-11, which in these modes are
 // data and D/C# (D/I) lines driven by the external host controller, and the
 // DisplayLink USB host owns GPIO10/11 (= D[7] and D/C#). Selecting them
 // there would be an output-vs-output conflict, so it is forbidden rather
-// than merely unsupported.
+// than merely unsupported. DVI-D and UVC use no input-bus GPIOs and are
+// legal everywhere. Note that the OSD and UART clients grey the whole
+// setting out on the parallel buses (one enable key per item), so UVC has
+// to be selected before switching to a parallel bus; it then stays.
 inline bool outputInterfaceAllowed(OutputInterface v, lcdtap::BusType bus) {
-  if (v == OutputInterface::DVI_D) return true;
+  if (v == OutputInterface::DVI_D || v == OutputInterface::UVC) return true;
   return bus < lcdtap::BusType::PARALLEL;
 }
 

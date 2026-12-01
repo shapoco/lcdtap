@@ -93,7 +93,7 @@ Two host-side settings appear in the list as well. They are not `lcdtap::Configs
     "type": "ENUM",
     "name": "Output Interface",
     "unit": null,
-    "options": {"DVI-D": 0, "NTSC": 1, "PAL": 2, "DisplayLink": 3},
+    "options": {"DVI-D": 0, "NTSC": 1, "PAL": 2, "DisplayLink": 3, "UVC": 4},
     "value": 0,
     "enableKeyId": "busInterface",
     "enableKeyValueMin": 0,
@@ -124,7 +124,7 @@ Two host-side settings appear in the list as well. They are not `lcdtap::Configs
 
 Note that `compositeDac` is gated on `outputInterface` — an `enableKeyId` can name any parameter, host-side settings included.
 
-Composite output (GPIO5-11) and DisplayLink output (USB D+/D- on GPIO10/11) need GPIOs that the parallel bus already uses, so `outputInterface` is only selectable when `busInterface` is 0-2, and is silently forced back to `DVI-D` otherwise.
+Composite output (GPIO5-11) and DisplayLink output (USB D+/D- on GPIO10/11) need GPIOs that the parallel bus already uses, so `outputInterface` is only selectable when `busInterface` is 0-2, and those modes are silently forced back to `DVI-D` otherwise. `UVC` (USB camera on the native USB port) needs no GPIOs and is kept on every bus; since the parameter is greyed out on the parallel buses, select `UVC` before switching to one.
 
 ### Enable-key cascade
 
@@ -242,9 +242,10 @@ Set LcdTap configuration parameters in bulk from the host.
 
 **Some changes reset the device.** The firmware saves the new values, sends the `ok` response, and then reboots. The USB CDC connection will drop and re-enumerate; reconnect before sending further commands. A reset happens when:
 
-- `outputInterface` changes — each output binds its clocks and peripherals at startup (DVI-D and DisplayLink share clk_sys 312 MHz, NTSC 315 MHz, PAL 301.5 MHz).
+- `outputInterface` changes — each output binds its clocks and peripherals at startup (DVI-D, DisplayLink and UVC share clk_sys 312 MHz, NTSC 315 MHz, PAL 301.5 MHz).
 - `dvi720pRate` changes **while 720p DVI-D is running** — the two rates use different system clocks.
 - `busInterface` or `compositeDac` changes **while a composite mode is selected** — the DAC binds to its pins and peripheral at startup.
+- The camera frame size changes **while `UVC` is selected** — it follows the LCD geometry (`buffWidth` / `buffHeight`, a `Custom` trim rectangle, `outputRot`; minimum 320×240) and is part of the USB descriptors, which a PC only reads at enumeration.
 
 Changing `compositeDac` while `outputInterface` is `DVI-D` does not reset; nothing composite is running.
 

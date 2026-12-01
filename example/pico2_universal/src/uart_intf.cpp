@@ -6,6 +6,7 @@
 #include "lcdtap/pico2/cdc_trx.hpp"
 #include "lcdtap/pico2/json_intf.hpp"
 #include "stats.hpp"
+#include "uvc_out.hpp"
 
 // =============================================================================
 // Universal-specific host params (outputInterface, compositeDac,
@@ -41,7 +42,8 @@ static int uniBuildHostParamChunk(int hostIdx, char* buf, int cap, void* ctx) {
         buf, static_cast<size_t>(cap),
         "{\"id\":\"outputInterface\",\"type\":\"ENUM\","
         "\"name\":\"Output Interface\",\"unit\":null,"
-        "\"options\":{\"DVI-D\":0,\"NTSC\":1,\"PAL\":2,\"DisplayLink\":3},"
+        "\"options\":{\"DVI-D\":0,\"NTSC\":1,\"PAL\":2,\"DisplayLink\":3,"
+        "\"UVC\":4},"
         "\"value\":%d,"
         "\"enableKeyId\":\"%s\",\"enableKeyValueMin\":0,"
         "\"enableKeyValueMax\":%d",
@@ -127,10 +129,15 @@ static bool uniCommitParams(const lcdtap::LcdTapConfig& cfg,
   // hand GPIO8/9 to the I2C driver while the PIO still drives them.
   // A 720p refresh-rate change while 720p DVI-D is running needs one too:
   // the two rates use different clk_sys frequencies.
+  // With UVC running, a geometry change that alters the camera frame size
+  // needs one as well: the size is part of the USB descriptors, which the PC
+  // only reads at enumeration.
   const bool needReboot =
       outIfChanged ||
       (outputInterfaceIsComposite(newOutIf) && (busChanged || dacChanged)) ||
-      (newOutIf == OutputInterface::DVI_D && hc.dvi720pSelected && rateChanged);
+      (newOutIf == OutputInterface::DVI_D && hc.dvi720pSelected &&
+       rateChanged) ||
+      (newOutIf == OutputInterface::UVC && uvcFrameSizeStale(cfg));
 
   if (!needReboot) {
     // Re-init even when the bus type is unchanged: a controller-family or

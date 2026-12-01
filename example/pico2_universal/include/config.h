@@ -188,3 +188,18 @@ static constexpr size_t MEM_POOL_SIZE = 310u * 1024u;
 #ifndef CVBS_CHROMA_MODE
 #define CVBS_CHROMA_MODE 2
 #endif
+
+// =============================================================================
+// UVC output
+// =============================================================================
+// MJPEG quality (1..100). Higher keeps text and pixel art sharper but makes
+// frames larger and slower to encode; it is lowered automatically when a
+// frame does not fit the stream ring. Override via cmake:
+// -DUVC_JPEG_QUALITY=75.
+#ifndef UVC_JPEG_QUALITY
+#define UVC_JPEG_QUALITY 85
+#endif
+
+// Upper bound for the stream ring borrowed from the unused tail of the
+// framebuffer pool (power of two).
+static constexpr uint32_t UVC_LENT_RING_MAX_BYTES = 128u * 1024u;

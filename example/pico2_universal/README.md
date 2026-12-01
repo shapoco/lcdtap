@@ -10,6 +10,7 @@ A universal LCD-to-DVI converter example for Raspberry Pi Pico 2. With an OSD (O
 - DVI output: 640×480@60Hz or 1280×720 selectable via GPIO21 at boot; the 720p refresh rate (60Hz by default, or 30Hz) is set by the `720p Refresh Rate` OSD item. 60Hz overclocks the RP2350 to 372 MHz at 1.30 V; if the picture is lost, hold the RIGHT key at boot to force 30Hz
 - Composite video output (NTSC/PAL) on otherwise-unused GPIOs, selectable from the OSD: a 1-pin PWM DAC or a 7-bit R-2R ladder
 - DisplayLink output: drives a USB graphics adapter (DisplayLink DL-1x0/1x5) at 1280×720 or 1920×1080@60Hz via a PIO USB Full-Speed host on GPIO10/11 (best-effort update rate)
+- USB camera output (UVC): the Pico's own USB port shows up on a PC as a webcam carrying the LCD image, alongside the serial port
 - USB CDC serial interface for remote configuration and framebuffer readout from a PC or smartphone
 
 > [!WARNING]
@@ -215,6 +216,41 @@ the adapter, D+/D− to GPIO10/11. The 3.3 V GPIO levels match USB FS
 signalling directly; series damping resistors up to ~47 Ω are tolerable at
 Full-Speed (22–27 Ω preferred).
 
+## USB Camera Output (UVC)
+
+Select `UVC` as the `Output Interface` (or `outputInterface = 4` over USB CDC)
+to view the LCD image on a PC as a standard webcam, over the same USB cable
+that carries the serial port. No driver is needed.
+
+- The USB device is always a composite of **serial port + camera** (plus the
+  picotool reset interface), whatever output is selected, so the PC never
+  sees its identity change. The camera only delivers a picture while `UVC`
+  is the selected output; otherwise opening it fails immediately. UVC
+  replaces the other video outputs while selected (no DVI-D / composite /
+  DisplayLink output).
+- **Frame size** follows the LCD framebuffer: the buffer size (or the
+  `Custom` trim rectangle) after rotation, but never smaller than 320×240 so
+  the OSD menu still fits. A smaller picture is placed inside that frame
+  according to `Output Scaling`. The frame size is fixed when the device
+  enumerates, so changing it reboots the device on Apply.
+- Two formats are offered; choose one in the PC application:
+  - **MJPEG** — about 30 fps at 320×240 with typical content, 15 fps at
+    320×480. Quality is `UVC_JPEG_QUALITY` (85) and is lowered automatically
+    when a frame would not fit the stream buffer.
+  - **YUY2** (uncompressed) — exact pixels but limited by USB Full-Speed
+    (about 1 MB/s): 6.6 fps at 320×240, 3.3 fps at 320×480.
+- The OSD is shown in the camera picture, and the keys work as usual.
+- Works on every input bus. On the parallel buses the `Output Interface`
+  item is greyed out, so select `UVC` first and switch the bus afterwards.
+- Only one application can use the camera at a time.
+
+The stream buffer is the part of the framebuffer memory pool that the
+current LCD size leaves unused (up to 128 KB), falling back to 32 KB with the
+largest framebuffers; a larger buffer lets the next frame be compressed while
+the previous one is still being sent, and allows higher JPEG quality.
+
+Tested with Windows 11 (DirectShow). Other hosts are untested.
+
 ## Uploading Firmware
 
 1. Download zip file from [releases](https://github.com/shapoco/lcdtap/releases).
@@ -276,6 +312,7 @@ The UF2 file is generated at `build/lcdtap_pico2_universal.uf2`.
 |--------|---------|-------------|
 | `LCDTAP_LCD_SIZE_W` | 240 | Initial LCD framebuffer width (px) |
 | `LCDTAP_LCD_SIZE_H` | 320 | Initial LCD framebuffer height (px) |
+| `UVC_JPEG_QUALITY` | 85 | MJPEG quality of the USB camera output (1-100) |
 
 Example:
 

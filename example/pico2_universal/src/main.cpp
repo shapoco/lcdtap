@@ -27,6 +27,7 @@
 #include "splash.hpp"
 #include "stats.hpp"
 #include "uart_intf.hpp"
+#include "uvc_out.hpp"
 #include "video_backend.hpp"
 
 static_assert(PIN_SPI_CS == SPI_CS_PIN,
@@ -45,15 +46,28 @@ static_assert(PIN_PAR_DC == PIN_PAR_DATA_BASE + 8u,
               "PIN_PAR_DC must be PAR_DATA_BASE+8 for 'in pins, 9'");
 
 // =============================================================================
-// Memory pool — used exclusively for the LcdTap framebuffer.
+// Memory pool — owned by the LcdTap framebuffer.
 // Always returns the pool start; safe because only one allocation exists at
 // a time. poolFree is a no-op: the pool is reused on the next alloc call.
+//
+// In UVC mode the tail of the pool that the framebuffer does not need is lent
+// to the UVC backend as its stream ring (see main()). If the framebuffer
+// later grows into that region the loan is revoked first.
 // =============================================================================
 static uint8_t memPool[MEM_POOL_SIZE];
+
+// Size of the live framebuffer allocation.
+static size_t gPoolAllocBytes = 0;
+// Offset at which the lent tail begins; 0 = nothing is lent.
+static size_t gPoolLentFrom = 0;
+
+static void poolRevokeLentTail();
 
 static void *poolAlloc(size_t size) {
   size = (size + 3u) & ~3u;
   if (size > sizeof(memPool)) return nullptr;
+  if (gPoolLentFrom != 0 && size > gPoolLentFrom) poolRevokeLentTail();
+  gPoolAllocBytes = size;
   return memPool;
 }
 
@@ -93,6 +107,12 @@ static lcdtap::pico2::I2cSlaveState gI2c;
 static lcdtap::pico2::HstxOutState gHstx;
 static lcdtap::pico2::CompositeOutState gCvbs;
 static DisplaylinkOutState gDl;
+static UvcOutState gUvc;
+
+static void poolRevokeLentTail() {
+  uvcOutRevokeLentRing(&gUvc);
+  gPoolLentFrom = 0;
+}
 
 // =============================================================================
 // Video backend selection
@@ -141,6 +161,13 @@ static const VideoBackend BACKEND_DISPLAYLINK = {
     },
     [](void *s) { displaylinkOutFlashAcquire((DisplaylinkOutState *)s); },
     [](void *s) { displaylinkOutFlashRelease((DisplaylinkOutState *)s); },
+};
+
+static const VideoBackend BACKEND_UVC = {
+    [](void *s) { uvcOutLaunchCore1((UvcOutState *)s); },
+    [](void *s) { return uvcOutConsumeNewFrame((UvcOutState *)s); },
+    [](void *s) { uvcOutFlashAcquire((UvcOutState *)s); },
+    [](void *s) { uvcOutFlashRelease((UvcOutState *)s); },
 };
 
 static const VideoBackend *gVideo = &BACKEND_HSTX;
@@ -422,6 +449,7 @@ int main() {
     cvbsTiming = &lcdtap::pico2::COMPOSITE_TIMING_PAL_B_288P;
   }
   const bool displayLink = (gOutputIf == OutputInterface::DISPLAY_LINK);
+  const bool uvc = (gOutputIf == OutputInterface::UVC);
 
   // DVI-D timing. Holding the RIGHT key at boot selects the alt 720p30 timing
   // (319.2 MHz CVT-RB) for monitors that reject the standard 480 MHz one; it
@@ -455,6 +483,8 @@ int main() {
   //    MHz and 312 MHz qualifies, clk_usb stays at 48 MHz for the CDC
   //    interface, and the (unused) HSTX clock is harmless. PIN_CFG_OUT_RESO_SEL
   //    selects the adapter mode instead: HIGH = 1280x720, LOW = 1920x1080.
+  //    UVC also reuses the DVI-D clock setup for its 312 MHz clk_sys and
+  //    48 MHz clk_usb; it ignores PIN_CFG_OUT_RESO_SEL.
   // -------------------------------------------------------------------------
   if (cvbsTiming != nullptr) {
     lcdtap::pico2::compositeOutClockInit(cvbsTiming);
@@ -469,6 +499,9 @@ int main() {
     if (displayLink) {
       gVideo = &BACKEND_DISPLAYLINK;
       gVideoState = &gDl;
+    } else if (uvc) {
+      gVideo = &BACKEND_UVC;
+      gVideoState = &gUvc;
     }
   }
 
@@ -518,6 +551,17 @@ int main() {
     gCurrentIface = cfg.busInterface;
   }
 
+  // UVC: the camera frame follows the LCD framebuffer instead of a fixed
+  // video mode, so the "output raster" is derived from the LCD geometry.
+  // The size is computed in every mode because the camera interface is
+  // always part of the USB descriptors.
+  uint16_t uvcW, uvcH;
+  uvcFrameSizeForConfig(cfg, &uvcW, &uvcH);
+  if (uvc) {
+    cfg.dviWidth = uvcW;
+    cfg.dviHeight = uvcH;
+  }
+
   lcdtap::HostInterface host;
   host.alloc = poolAlloc;
   host.free = poolFree;
@@ -528,6 +572,22 @@ int main() {
   if (inst.getStatus() != lcdtap::Status::OK) panic("LcdTap init failed");
 
   gInst = &inst;
+
+  // The constructor normalizes the config (e.g. character LCDs derive their
+  // buffer size from the text geometry), so settle the camera frame size on
+  // the live config. It has to be known before USB starts (step 11).
+  {
+    lcdtap::LcdTapConfig live = inst.getConfig();
+    uvcFrameSizeForConfig(live, &uvcW, &uvcH);
+    if (uvc && (live.dviWidth != uvcW || live.dviHeight != uvcH)) {
+      live.dviWidth = uvcW;
+      live.dviHeight = uvcH;
+      if (inst.updateConfig(live) != lcdtap::Status::OK) {
+        panic("LcdTap UVC frame size update failed");
+      }
+    }
+    uvcUsbSetFrameSize(uvcW, uvcH);
+  }
 
   // Show the splash image immediately, before the SPI/I2C master has sent
   // any commands. A real reset (RST) or the master's own SLPOUT/DISPON
@@ -624,6 +684,29 @@ int main() {
       panic("displaylink output init failed");
     }
     displaylinkOutLaunchCore1(&gDl);
+  } else if (uvc) {
+    // Lend the part of the framebuffer pool the framebuffer does not use as
+    // the stream ring: the larger the ring, the more of the next MJPEG frame
+    // can be encoded while the previous one is still on the wire. The ring
+    // sits at the end of the pool and its size must be a power of two.
+    const size_t tailBytes = MEM_POOL_SIZE - gPoolAllocBytes;
+    uint32_t ringBytes = UVC_LENT_RING_MAX_BYTES;
+    while (ringBytes > tailBytes) ringBytes >>= 1;
+    uint8_t *ring = nullptr;
+    if (ringBytes > UVC_DEFAULT_RING_BYTES) {
+      ring = memPool + (MEM_POOL_SIZE - ringBytes);
+    } else {
+      ringBytes = 0;
+    }
+    UvcOutConfig uvcCfg = {PIN_LED, LED_TOGGLE_FRAMES, UVC_JPEG_QUALITY};
+    if (!uvcOutInit(&gUvc, &inst, universalFillScanline, nullptr, uvcCfg, uvcW,
+                    uvcH, ring, ringBytes)) {
+      panic("UVC output init failed");
+    }
+    uvcOutLaunchCore1(&gUvc);
+    // From here on poolAlloc() revokes the loan before the framebuffer can
+    // grow into it (needs the Core 1 loop running for the park handshake).
+    if (ring != nullptr) gPoolLentFrom = MEM_POOL_SIZE - ringBytes;
   } else {
     lcdtap::pico2::HstxOutConfig hstxCfg = {
         PIN_LED, LED_TOGGLE_FRAMES, lcdtap::pico2::HSTX_PICO_SOCK_PINOUT};
@@ -635,8 +718,8 @@ int main() {
   // -------------------------------------------------------------------------
   // 10b. Debug statistics aggregator
   // -------------------------------------------------------------------------
-  StatsSources statsSrc = {&inst,  &gCurrentIface, &gSpi, &gI2c,
-                           &gHstx, &gCvbs,         &gDl,  gOutputIf};
+  StatsSources statsSrc = {&inst,  &gCurrentIface, &gSpi, &gI2c,    &gHstx,
+                           &gCvbs, &gDl,           &gUvc, gOutputIf};
   statsInit(statsSrc);
 
   // -------------------------------------------------------------------------
@@ -669,6 +752,10 @@ int main() {
           lcdtap::OSD_WIDTH, lcdtap::OSD_HEIGHT);
       displaylinkOutProcess(&gDl);
     }
+
+    // UVC stream supervision: follows the PC opening/closing the camera and
+    // hands finished frames to the USB stack.
+    if (uvc) uvcOutProcess(&gUvc);
 
     // A UART client changed the output interface; reboot once the response
     // has been flushed so the host actually sees the acknowledgement.
@@ -735,11 +822,15 @@ int main() {
         // them would be a pin conflict. A DAC change with DVI-D selected is
         // inert and only needs persisting. A 720p refresh-rate change needs
         // one while 720p DVI-D is running, since 30 Hz and 60 Hz use
-        // different clk_sys frequencies.
+        // different clk_sys frequencies. With UVC running, a geometry change
+        // that alters the camera frame size needs one too: the size is part
+        // of the USB descriptors, which the PC only reads at enumeration.
         if (outIfChanged ||
             (outputInterfaceIsComposite(newOutIf) &&
              (busChanged || dacChanged)) ||
-            (newOutIf == OutputInterface::DVI_D && dvi720p && rateChanged)) {
+            (newOutIf == OutputInterface::DVI_D && dvi720p && rateChanged) ||
+            (newOutIf == OutputInterface::UVC &&
+             uvcFrameSizeStale(toSave.libConfig))) {
           watchdog_reboot(0, 0, 50);
           while (true) tight_loop_contents();
         }

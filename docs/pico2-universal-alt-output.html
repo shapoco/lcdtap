@@ -107,6 +107,33 @@
       When the switch is off, it is 1280x720@60Hz, and when on, it is 1920x1080@60Hz.
       A reset is required after switching.
     </p>
+
+    <h3>USB Camera (UVC) Output</h3>
+    <p>
+      LcdTap-Pico2 Universal can show the LCD image on a PC as a standard USB camera (UVC),
+      over the same USB cable as the serial interface. No driver or extra wiring is required.
+    </p>
+    <p>
+      To switch to USB camera output, set the Output Interface to UVC in the Configuration menu.
+      The device then appears on the PC as a camera named "LcdTap".
+      The camera is always listed on the PC, but it only delivers a picture while UVC is selected,
+      and the other video outputs are not available while it is.
+    </p>
+    <p>
+      The frame size follows the LCD buffer size (after trimming and rotation), with a minimum of
+      320x240 so that the OSD menu still fits. Changing it restarts the device.
+    </p>
+    <p>
+      Two formats are available and can be selected in the PC application:
+    </p>
+    <ul>
+      <li>MJPEG: about 30 fps at 320x240, about 15 fps at 320x480</li>
+      <li>YUY2 (uncompressed): about 6.6 fps at 320x240, about 3.3 fps at 320x480</li>
+    </ul>
+    <p>
+      The frame rate is limited by USB Full-Speed (about 1 MB/s) and by the JPEG encoder.
+      Only one application can use the camera at a time. Tested with Windows 11.
+    </p>
   </main>
 
   <footer>

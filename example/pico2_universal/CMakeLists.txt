@@ -24,6 +24,8 @@ add_executable(lcdtap_pico2_universal
     src/flash_config.cpp
     src/stats.cpp
     src/uart_intf.cpp
+    src/usb_descriptors.cpp
+    src/uvc_out.cpp
 )
 
 # Pico_USB_Disp compiles as part of this target (INTERFACE sources), so its
@@ -38,9 +40,9 @@ target_include_directories(lcdtap_pico2_universal PRIVATE
     include
 )
 
-# Forward framebuffer-size overrides only when explicitly passed.
+# Forward config.h overrides only when explicitly passed.
 foreach(VAR
-        LCDTAP_LCD_SIZE_W LCDTAP_LCD_SIZE_H)
+        LCDTAP_LCD_SIZE_W LCDTAP_LCD_SIZE_H UVC_JPEG_QUALITY)
     if(DEFINED ${VAR})
         target_compile_definitions(lcdtap_pico2_universal PRIVATE "${VAR}=${${VAR}}")
     endif()
@@ -61,6 +63,16 @@ target_link_libraries(lcdtap_pico2_universal
 
 # Enable USB CDC stdio; disable UART stdio
 pico_enable_stdio_usb(lcdtap_pico2_universal 1)
+
+# stdio_usb keeps owning TinyUSB (init + background task) but the descriptors
+# come from src/usb_descriptors.cpp, which appends the UVC function to the
+# SDK's CDC + reset composition. include/tusb_config.h shadows the SDK's.
+target_compile_definitions(lcdtap_pico2_universal PRIVATE
+    PICO_STDIO_USB_USE_DEFAULT_DESCRIPTORS=0
+    # usb_descriptors.cpp registers the reset driver itself, next to a guard
+    # for the TinyUSB video class driver.
+    PICO_USB_RESET_INCLUDE_DEFAULT_APP_DRIVER_CB=0
+)
 pico_enable_stdio_uart(lcdtap_pico2_universal 0)
 
 # Generate UF2 for drag-and-drop flashing
