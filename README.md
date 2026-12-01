@@ -14,6 +14,12 @@ See [introduction page](https://shapoco.github.io/lcdtap/).
 Supports multiple LCD controllers (ST7789, ILI9341, SSD1306, SSD1331, ST7032)
 and interfaces, selectable at runtime via an OSD menu.
 
+### [LcdTap XIAO RP2350](example/xiao_rp2350/)
+
+Compact version for the Seeed Studio XIAO RP2350: I2C / 4-Line SPI / 3-Line SPI
+input, shown on a PC as a USB camera (UVC) or on a TV through a 1-pin composite
+video (NTSC/PAL) output.
+
 ### [LcdTap-Pico2W Remote](example/pico2w_remote/)
 
 Raspberry Pi Pico 2 W version with no video output: the captured screen is

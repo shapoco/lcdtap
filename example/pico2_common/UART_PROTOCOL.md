@@ -251,6 +251,8 @@ Changing `compositeDac` while `outputInterface` is `DVI-D` does not reset; nothi
 
 Reset is also the escape route if a composite or DisplayLink mode is selected with no display attached: USB CDC keeps working in every mode, so `setparams` with `"outputInterface": 0` restores DVI-D. Holding the LEFT key at power-on also boots with default settings.
 
+**The host-side settings differ per example.** The description above is LcdTap-Pico2 Universal's. LcdTap XIAO RP2350 has only `outputInterface`, with its own numbering — `UVC` = 0 (the default), `NTSC` = 1, `PAL` = 2 — and no enable key, since every output works with every bus there; its `busInterface` stops at `3-Line SPI` (2). It resets on an `outputInterface` change and on a camera frame size change while `UVC` is selected. As with every parameter, take the options from the `getparams` response rather than hard-coding them.
+
 ### getframebuffer
 
 Get the contents of the frame buffer.

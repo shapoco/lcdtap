@@ -5,7 +5,7 @@
 
 #include "lcdtap/pico2/cdc_trx.hpp"
 #include "lcdtap/pico2/json_intf.hpp"
-#include "stats.hpp"
+#include "lcdtap/pico2/stats.hpp"
 #include "uvc_out.hpp"
 
 // =============================================================================
@@ -168,10 +168,10 @@ static bool uniCommitParams(const lcdtap::LcdTapConfig& cfg,
 
 static int uniStatsCollect(lcdtap::StatEntry* out, int maxCount,
                            void* /*ctx*/) {
-  return statsCollect(out, maxCount);
+  return lcdtap::pico2::statsCollect(out, maxCount);
 }
 
-static void uniStatsReset(void* /*ctx*/) { statsReset(); }
+static void uniStatsReset(void* /*ctx*/) { lcdtap::pico2::statsReset(); }
 
 // =============================================================================
 // Public API

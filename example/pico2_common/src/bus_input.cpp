@@ -134,11 +134,15 @@ void busInputSwitch(const BusInputContext& ctx, LcdTap* inst, BusType* current,
   // Undo any parallel-mode pad overrides before the new interface claims the
   // pins (WR# shares the SPI SCLK pin). parSlaveInit / par2csSlaveInit
   // re-apply them.
-  gpio_set_inover(ctx.pinParWr, GPIO_OVERRIDE_NORMAL);
-  for (uint pin = ctx.pinParDataBase; pin < ctx.pinParDataBase + 4u; ++pin) {
-    gpio_disable_pulls(pin);
+  if (ctx.noParallel) {
+    if (next >= BusType::PARALLEL) next = BusType::SPI_4LINE;
+  } else {
+    gpio_set_inover(ctx.pinParWr, GPIO_OVERRIDE_NORMAL);
+    for (uint pin = ctx.pinParDataBase; pin < ctx.pinParDataBase + 4u; ++pin) {
+      gpio_disable_pulls(pin);
+    }
+    gpio_disable_pulls(ctx.pinPar2csCs1);
   }
-  gpio_disable_pulls(ctx.pinPar2csCs1);
 
   switch (next) {
     case BusType::I2C: {

@@ -1,6 +1,6 @@
 #pragma once
 
-// Debug statistics aggregator.
+// Debug statistics aggregator shared by the pico2 examples.
 //
 // Collects counters from the LcdTap library, the input drivers (SPI/I2C) and
 // the active video backend into a StatEntry array shared by the OSD
@@ -11,25 +11,24 @@
 #include <cstdint>
 
 #include "lcdtap/lcdtap.hpp"
-#include "lcdtap/pico2/composite_out.hpp"
-#include "lcdtap/pico2/hstx_out.hpp"
 #include "lcdtap/pico2/i2c_slave.hpp"
 #include "lcdtap/pico2/spi_slave.hpp"
 
-#include "displaylink_out.hpp"
-#include "output_interface.hpp"
-#include "uvc_out.hpp"
+namespace lcdtap::pico2 {
+
+// Reads the free-running counters of the active video backend: line/payload
+// underruns and frames put out. Which backends exist differs per example, so
+// the example supplies this.
+using StatsTxCountersFn = void (*)(uint32_t* underruns, uint32_t* frames,
+                                   void* ctx);
 
 struct StatsSources {
   lcdtap::LcdTap* lcdtap;
   const lcdtap::BusType* currentIface;  // live; changes on interface switch
-  lcdtap::pico2::SpiSlaveState* spi;
-  lcdtap::pico2::I2cSlaveState* i2c;
-  lcdtap::pico2::HstxOutState* hstx;
-  lcdtap::pico2::CompositeOutState* cvbs;
-  DisplaylinkOutState* displaylink;
-  UvcOutState* uvc;
-  OutputInterface outputIf;  // fixed at boot (changes require a reboot)
+  SpiSlaveState* spi;                   // also names the input PIO/SM
+  I2cSlaveState* i2c;
+  StatsTxCountersFn txCounters;
+  void* txCtx;
 };
 
 void statsInit(const StatsSources& src);
@@ -43,3 +42,5 @@ int statsCollect(lcdtap::StatEntry* out, int maxCount);
 
 // Snapshot all counters as the new baseline ("reset" as seen by displays).
 void statsReset();
+
+}  // namespace lcdtap::pico2

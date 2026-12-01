@@ -87,6 +87,9 @@ InterfaceFormat getDefaultInterfaceFormat(ControllerFamily type) {
 
 void normalizeConfig(LcdTapConfig* cfg) {
   cfg->i2cSlaveAddr &= 0x7F;
+  // Buses the host cannot capture (see LCDTAP_MAX_BUS_TYPE) fall back to
+  // 4-line SPI, which every host supports.
+  if (cfg->busInterface > MAX_BUS_TYPE) cfg->busInterface = BusType::SPI_4LINE;
   if (cfg->controllerFamily == ControllerFamily::KS0108) {
     // Fixed geometry: two 64x64 controller chips side by side.
     cfg->buffWidth = 128;
@@ -127,7 +130,7 @@ void getConfigEntryById(Configs config, ConfigEntry* e) {
       e->type = ValueType::ENUM;
       e->name = "Bus Interface";
       e->options = BUS_NAMES;
-      e->max = static_cast<int16_t>(BusType::NUM_BUSES) - 1;
+      e->max = static_cast<int16_t>(MAX_BUS_TYPE);
       break;
 
     // I2C Slave Address
