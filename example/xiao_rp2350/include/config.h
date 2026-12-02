@@ -83,8 +83,15 @@ static constexpr uint SPI_SM = 0u;
 // SPI ring buffer
 // Must be a power-of-two number of bytes and aligned to its own size.
 // Each element is one uint32_t word: bit[8]=DC, bits[7:0]=data byte.
+//
+// 8192 words is the largest ring the DMA can wrap by itself (CTRL.RING_SIZE
+// is a 4-bit field). It is what bounds how long Core 0 may be held up, e.g.
+// by the USB IRQ while a UVC stream runs: one lap takes about 1.0 ms at the
+// maximum SPI rate (62.5 MHz = 7.8 MB/s).
 // =============================================================================
-static constexpr uint32_t SPI_RING_BUF_LOG2 = 14u;
+static constexpr uint32_t SPI_RING_BUF_LOG2 = 15u;
+static_assert(SPI_RING_BUF_LOG2 <= 15u,
+              "DMA CTRL.RING_SIZE cannot wrap more than 32 KiB");
 static constexpr uint32_t SPI_RING_BUF_BYTES = 1u << SPI_RING_BUF_LOG2;
 static constexpr uint32_t SPI_RING_BUF_WORDS =
     SPI_RING_BUF_BYTES / sizeof(uint32_t);

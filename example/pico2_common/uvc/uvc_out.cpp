@@ -300,8 +300,36 @@ static void __not_in_flash_func(uvcCore1Main)() {
 // Core 0: USB side
 // ---------------------------------------------------------------------------
 
+// Exclusion against the USB task context (tud_task() runs from an IRQ on this
+// core). Only interrupts below the top priority are held off: the bus input
+// handles its CS / RST edges in a priority-0 GPIO IRQ that has to run within
+// a few hundred nanoseconds (it resets the SPI capture state machine between
+// transactions; served late, it lands inside the next transaction and
+// destroys a byte of it - issue 0015). Everything the USB stack runs from,
+// the USB IRQ, its worker IRQ and the timer alarms, uses lower priorities.
+static inline uint32_t usbTaskLock() {
+#if defined(__ARM_ARCH_8M_MAIN__)
+  uint32_t prev;
+  pico_default_asm_volatile("mrs %0, basepri" : "=r"(prev));
+  // One priority step below the top (RP2350 implements 4 priority bits).
+  const uint32_t mask = 0x10u;
+  pico_default_asm_volatile("msr basepri, %0" : : "r"(mask));
+  return prev;
+#else
+  return save_and_disable_interrupts();
+#endif
+}
+
+static inline void usbTaskUnlock(uint32_t state) {
+#if defined(__ARM_ARCH_8M_MAIN__)
+  pico_default_asm_volatile("msr basepri, %0" : : "r"(state));
+#else
+  restore_interrupts(state);
+#endif
+}
+
 // Hand the next frame to TinyUSB if one is ready. Runs either in USB task
-// context or from the main loop with interrupts disabled; both are on Core 0
+// context or from the main loop under usbTaskLock(); both are on Core 0
 // (stdio_usb runs tud_task() from an IRQ there), so they never overlap.
 static void tryStartFrame(UvcOutState* s) {
   if (s->txBusy || !s->streamActive || s->ackGen != s->startGen) return;
@@ -331,7 +359,7 @@ static void tryStartFrame(UvcOutState* s) {
 }
 
 static void startStream(UvcOutState* s, uint8_t format, bool txDropped) {
-  const uint32_t irq = save_and_disable_interrupts();
+  const uint32_t irq = usbTaskLock();
   if (txDropped) {
     // The PC reopened the stream: TinyUSB has abandoned any frame in flight.
     s->txBusy = false;
@@ -347,17 +375,17 @@ static void startStream(UvcOutState* s, uint8_t format, bool txDropped) {
   s->reqFormat = format;
   s->startGen = s->startGen + 1u;
   s->streamActive = true;
-  restore_interrupts(irq);
+  usbTaskUnlock(irq);
 }
 
 void uvcOutProcess(UvcOutState* s) {
   if (!tud_video_n_streaming(0, 0)) {
     if (s->streamActive) {
-      const uint32_t irq = save_and_disable_interrupts();
+      const uint32_t irq = usbTaskLock();
       s->streamActive = false;
       s->txBusy = false;
       s->txDiscard = false;
-      restore_interrupts(irq);
+      usbTaskUnlock(irq);
     }
     return;
   }
@@ -370,9 +398,9 @@ void uvcOutProcess(UvcOutState* s) {
   }
   if (s->ackGen != s->startGen || s->txBusy) return;
 
-  const uint32_t irq = save_and_disable_interrupts();
+  const uint32_t irq = usbTaskLock();
   tryStartFrame(s);
-  restore_interrupts(irq);
+  usbTaskUnlock(irq);
 }
 
 // ---------------------------------------------------------------------------
@@ -532,11 +560,11 @@ void uvcOutRevokeLentRing(UvcOutState* s) {
   // Park the producer so nothing writes through the old pointer, switch, and
   // restart the stream so both sides resynchronize on the new ring.
   uvcOutFlashAcquire(s);
-  const uint32_t irq = save_and_disable_interrupts();
+  const uint32_t irq = usbTaskLock();
   s->ring = s->ownRing;
   s->ringSize = UVC_DEFAULT_RING_BYTES;
   s->ringMask = UVC_DEFAULT_RING_BYTES - 1u;
-  restore_interrupts(irq);
+  usbTaskUnlock(irq);
   if (s->streamActive) startStream(s, s->txFormat, /*txDropped=*/false);
   uvcOutFlashRelease(s);
 }

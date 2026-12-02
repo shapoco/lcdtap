@@ -140,10 +140,25 @@ void __not_in_flash_func(spiSlaveResetSm)(SpiSlaveState *s) {
 }
 
 // Ring accounting shared by the process variants: tracks received words,
-// detects full ring laps (overruns) and resynchronizes on one. Called once
-// per process call, outside the data loop.
-static void __not_in_flash_func(spiRingAccount)(SpiSlaveState *s,
+// detects overruns (the DMA write pointer overtaking the consumer) and
+// resynchronizes on one. Returns true when it resynchronized, in which case
+// s->readIdx was moved and the caller must drop its local read position.
+//
+// It measures the distance from s->totalConsumedWords, i.e. from the oldest
+// word the caller has not yet accounted as consumed. It is called
+//   - at the start of a process call (catches stalls between calls), and
+//   - after each pass over the ring, BEFORE that pass is added to
+//     totalConsumedWords. A pass reads [readIdx, writeIdx-snapshot); if the
+//     consumer stalls during it (e.g. a long IRQ on this core) the DMA can
+//     overtake the pass start without reaching the snapshot. The word counts
+//     then still balance - old words are lost and new ones read twice - so
+//     only this check, taken against the pass start, can see it.
+// The second check is conservative: it also fires when the DMA passed the
+// pass start only after those words had been read. That takes a backlog of
+// nearly the whole ring, so it is treated as an overrun all the same.
+static bool __not_in_flash_func(spiRingAccount)(SpiSlaveState *s,
                                                 dma_channel_hw_t *dmaHw) {
+  bool resynced = false;
   {
     const uint32_t chBit = 1u << (uint)s->dmaCh;
     uint32_t wrap, pend, writeIdxNow;
@@ -191,9 +206,11 @@ static void __not_in_flash_func(spiRingAccount)(SpiSlaveState *s,
       s->readIdx = writeIdxNow;
       s->totalConsumedWords = s->totalReceivedWords;
       backlog = 0;
+      resynced = true;
     }
     if (backlog > s->backlogMaxWords) s->backlogMaxWords = backlog;
   }
+  return resynced;
 }
 
 void __not_in_flash_func(spiSlaveProcess)(SpiSlaveState *s) {
@@ -245,6 +262,8 @@ void __not_in_flash_func(spiSlaveProcess)(SpiSlaveState *s) {
       s->inst->inputData((uint8_t *)&s->ringBuf[dataStart], dataLen,
                          sizeof(uint32_t));
     }
+    // Was the region just read overtaken by the DMA while it was being read?
+    if (spiRingAccount(s, dmaHw)) return;
     s->readIdx = readIdx;
     s->totalConsumedWords += (readIdx - iterStartIdx) & (s->ringWords - 1u);
   }
@@ -317,6 +336,8 @@ void __not_in_flash_func(spiSlaveProcess2Cs)(SpiSlaveState *s) {
       s->inst->inputData((uint8_t *)&s->ringBuf[dataStart], readIdx - dataStart,
                          sizeof(uint32_t), dataCs);
     }
+    // Was the region just read overtaken by the DMA while it was being read?
+    if (spiRingAccount(s, dmaHw)) return;
     s->readIdx = readIdx;
     s->totalConsumedWords += (readIdx - iterStartIdx) & (s->ringWords - 1u);
   }
