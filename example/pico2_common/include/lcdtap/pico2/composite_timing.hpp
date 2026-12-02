@@ -117,6 +117,9 @@ extern const CompositeDacProfile COMPOSITE_DAC_R2R_GPIO5;
 // where GPIO10 is data line D[7].
 extern const CompositeDacProfile COMPOSITE_DAC_PWM_GPIO10;
 
+// Same PWM DAC on GPIO7 (PWM slice 3 channel B), for the XIAO RP2350.
+extern const CompositeDacProfile COMPOSITE_DAC_PWM_GPIO7;
+
 // Maps the normalized 7-bit level space onto physical DAC codes:
 //
 //   code = min(codeMax, (level * codeWhite + lvlWhite/2) / lvlWhite)

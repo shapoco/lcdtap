@@ -38,6 +38,20 @@ enum class BusType : uint8_t {
   NUM_BUSES,
 };
 
+// Highest BusType the host hardware can capture. Hosts without the parallel
+// input pins lower it at build time (e.g. -DLCDTAP_MAX_BUS_TYPE=2 keeps I2C
+// and both SPI variants): the Bus Interface setting then stops at that value
+// and normalizeConfig() replaces anything above it, which also covers presets
+// and configs restored from storage.
+#ifndef LCDTAP_MAX_BUS_TYPE
+#define LCDTAP_MAX_BUS_TYPE (static_cast<int>(BusType::NUM_BUSES) - 1)
+#endif
+static constexpr BusType MAX_BUS_TYPE =
+    static_cast<BusType>(LCDTAP_MAX_BUS_TYPE);
+static_assert(MAX_BUS_TYPE >= BusType::SPI_4LINE &&
+                  MAX_BUS_TYPE < BusType::NUM_BUSES,
+              "LCDTAP_MAX_BUS_TYPE out of range");
+
 static const char* BUS_NAMES[] = {"I2C", "4-Line SPI", "3-Line SPI",
                                   "Parallel8", "Para8 Dual CS"};
 static_assert(sizeof(BUS_NAMES) / sizeof(BUS_NAMES[0]) ==

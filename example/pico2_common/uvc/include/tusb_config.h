@@ -1,8 +1,8 @@
 #pragma once
 
-// TinyUSB configuration for pico2_universal.
+// TinyUSB configuration for the examples with UVC output (pico2_uvc).
 //
-// This header shadows the one shipped with pico_stdio_usb (the target's own
+// This header shadows the one shipped with pico_stdio_usb (the pico2_uvc
 // include directory is searched before the SDK's system include paths), so
 // it has to repeat what that header provides and then adds the UVC class.
 // stdio_usb keeps owning TinyUSB init and the background tud_task(); only the

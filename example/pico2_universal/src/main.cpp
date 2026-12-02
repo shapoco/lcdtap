@@ -14,6 +14,8 @@
 #include "lcdtap/pico2/hstx_out.hpp"
 #include "lcdtap/pico2/i2c_slave.hpp"
 #include "lcdtap/pico2/spi_slave.hpp"
+#include "lcdtap/pico2/stats.hpp"
+#include "lcdtap/pico2/video_backend.hpp"
 
 #include "composite_dac_kind.hpp"
 #include "config.h"
@@ -25,10 +27,8 @@
 #include "parallel_8bit.pio.h"
 #include "spi_3line_mode0.pio.h"
 #include "splash.hpp"
-#include "stats.hpp"
 #include "uart_intf.hpp"
 #include "uvc_out.hpp"
-#include "video_backend.hpp"
 
 static_assert(PIN_SPI_CS == SPI_CS_PIN,
               "PIN_SPI_CS mismatch with spi_4line_mode0.pio");
@@ -388,6 +388,35 @@ static uint8_t readKeys() {
 }
 
 // =============================================================================
+// Statistics: counters of the active video backend. The output interface is
+// fixed at boot (a change reboots), so gOutputIf names the running backend.
+// =============================================================================
+static void statsTxCounters(uint32_t *underruns, uint32_t *frames,
+                            void * /*ctx*/) {
+  switch (gOutputIf) {
+    case OutputInterface::NTSC:
+    case OutputInterface::PAL:
+      *underruns = gCvbs.underrunCount;
+      *frames = gCvbs.frame;
+      break;
+    case OutputInterface::DISPLAY_LINK:
+      // The adapter self-refreshes; there is no line-synchronous underrun.
+      *underruns = 0;
+      *frames = gDl.frameCount;
+      break;
+    case OutputInterface::UVC:
+      // Underrun = YUY2 payloads padded because the producer fell behind.
+      *underruns = gUvc.underrunCount;
+      *frames = gUvc.framesSent;
+      break;
+    default:
+      *underruns = gHstx.underrunCount;
+      *frames = gHstx.frame;
+      break;
+  }
+}
+
+// =============================================================================
 // main
 // =============================================================================
 int main() {
@@ -606,9 +635,9 @@ int main() {
   osdCfg.onMenuOpen = onOsdMenuOpen;
   osdCfg.onActionActivated = onOsdActionActivated;
   osdCfg.getStats = [](lcdtap::StatEntry *out, int maxCount, void *) {
-    return statsCollect(out, maxCount);
+    return lcdtap::pico2::statsCollect(out, maxCount);
   };
-  osdCfg.onStatsReset = [](void *) { statsReset(); };
+  osdCfg.onStatsReset = [](void *) { lcdtap::pico2::statsReset(); };
   osdCfg.userData = nullptr;
   gOsd.init(osdCfg);
 
@@ -718,9 +747,9 @@ int main() {
   // -------------------------------------------------------------------------
   // 10b. Debug statistics aggregator
   // -------------------------------------------------------------------------
-  StatsSources statsSrc = {&inst,  &gCurrentIface, &gSpi, &gI2c,    &gHstx,
-                           &gCvbs, &gDl,           &gUvc, gOutputIf};
-  statsInit(statsSrc);
+  lcdtap::pico2::StatsSources statsSrc = {&inst, &gCurrentIface,  &gSpi,
+                                          &gI2c, statsTxCounters, nullptr};
+  lcdtap::pico2::statsInit(statsSrc);
 
   // -------------------------------------------------------------------------
   // 11. USB CDC serial interface
@@ -768,7 +797,7 @@ int main() {
     if (gVideo->consumeNewFrame(gVideoState)) {
       uint64_t nowMs =
           static_cast<uint64_t>(to_ms_since_boot(get_absolute_time()));
-      statsTick(nowMs);
+      lcdtap::pico2::statsTick(nowMs);
       gInst->tick(static_cast<uint32_t>(nowMs));
       uint8_t action = gOsd.update(nowMs, *gInst, readKeys());
       if (action == lcdtap::OSD_ACTION_APPLY) {

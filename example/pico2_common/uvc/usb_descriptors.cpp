@@ -1,4 +1,5 @@
-// USB descriptors for pico2_universal: CDC + picotool reset + UVC.
+// USB descriptors for the examples with UVC output: CDC + picotool reset +
+// UVC.
 //
 // Replaces the pico_stdio_usb default descriptors
 // (PICO_STDIO_USB_USE_DEFAULT_DESCRIPTORS=0). The CDC and reset interfaces

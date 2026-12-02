@@ -32,6 +32,11 @@ struct BusInputContext {
   // rising-edge PIO program capture them unchanged. Also enables pull-downs
   // on D[3:0] so a 4-bit-wired host (DB7:4 -> D[7:4]) reads zeros there.
   bool parWrInvert;
+
+  // Hosts without the parallel input pins (XIAO RP2350) set this: the
+  // parallel pin fields above are then ignored, no pad of theirs is touched,
+  // and a request for a parallel bus is served as 4-line SPI.
+  bool noParallel = false;
 };
 
 // Teardown the active input interface (if any) and set up `next`.

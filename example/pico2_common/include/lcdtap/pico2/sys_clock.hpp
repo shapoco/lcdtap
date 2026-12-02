@@ -9,7 +9,17 @@
 // Also raises the core voltage to 1.25 V and re-tightens the QMI flash
 // timing for the higher clock.
 
+#include <cstdint>
+
 namespace lcdtap::pico2 {
+
+// QMI M0_TIMING value for the overclocked system clocks (312..372 MHz):
+// CLKDIV=3, RXDELAY=2, plus the chip-select fields the boot ROM itself
+// programs (COOLDOWN=1, PAGEBREAK=2, MIN_DESELECT=7). MIN_DESELECT must not be
+// dropped: with it at 0 the flash on the Seeed XIAO RP2350 misreads as soon
+// as clk_sys is raised (the chip select is released for too short a time
+// between commands), while the Pico 2's flash happens to tolerate it.
+static constexpr uint32_t SYS_CLOCK_QMI_TIMING = 0x60007203u;
 
 void sysClockInit312();
 

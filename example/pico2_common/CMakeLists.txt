@@ -17,6 +17,7 @@ add_library(pico2_common STATIC
     src/bus_input.cpp
     src/flash_store.cpp
     src/splash.cpp
+    src/stats.cpp
 )
 
 # Core library (MCU-agnostic)
@@ -72,3 +73,25 @@ target_sources(pico2_json_cdc INTERFACE
     ${CMAKE_CURRENT_LIST_DIR}/src/cdc_trx.cpp
 )
 target_link_libraries(pico2_json_cdc INTERFACE pico2_common)
+
+# USB Video Class (webcam) output, with the CDC + reset + UVC descriptors that
+# go with it. INTERFACE library for the same reason as pico2_json_cdc: the
+# sources depend on the executable's TinyUSB configuration. uvc/include holds
+# the tusb_config.h that shadows the one shipped with pico_stdio_usb, so it
+# must stay out of pico2_common's own include path (examples without UVC keep
+# the SDK's). stdio_usb keeps owning TinyUSB (init + background task); only
+# the descriptors are replaced, and usb_descriptors.cpp registers the reset
+# driver itself next to a guard for the TinyUSB video class driver.
+add_library(pico2_uvc INTERFACE)
+target_sources(pico2_uvc INTERFACE
+    ${CMAKE_CURRENT_LIST_DIR}/uvc/uvc_out.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/uvc/usb_descriptors.cpp
+)
+target_include_directories(pico2_uvc INTERFACE
+    ${CMAKE_CURRENT_LIST_DIR}/uvc/include
+)
+target_compile_definitions(pico2_uvc INTERFACE
+    PICO_STDIO_USB_USE_DEFAULT_DESCRIPTORS=0
+    PICO_USB_RESET_INCLUDE_DEFAULT_APP_DRIVER_CB=0
+)
+target_link_libraries(pico2_uvc INTERFACE pico2_common)

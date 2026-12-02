@@ -29,6 +29,13 @@ const CompositeDacProfile COMPOSITE_DAC_PWM_GPIO10 = {
     .basePin = 10,
 };
 
+const CompositeDacProfile COMPOSITE_DAC_PWM_GPIO7 = {
+    .name = "PWM GPIO7",
+    .kind = CompositeDacKind::PWM,
+    .bits = 0,
+    .basePin = 7,
+};
+
 CompositeLevelMap compositeLevelMap(const CompositeTiming *timing,
                                     const CompositeDacProfile *dac) {
   CompositeLevelMap m;

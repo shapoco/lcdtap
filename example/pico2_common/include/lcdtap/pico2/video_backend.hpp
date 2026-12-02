@@ -1,7 +1,8 @@
 #pragma once
 
-// Indirection over the two video output backends (HSTX DVI-D and composite
-// NTSC/PAL) for the operations that are called from more than one place.
+// Indirection over the video output backends (HSTX DVI-D, composite NTSC/PAL,
+// DisplayLink, UVC) for the operations that are called from more than one
+// place.
 //
 // Only the steady-state operations are dispatched here. Clock and peripheral
 // init are deliberately left as a plain if/else in main(): those two calls

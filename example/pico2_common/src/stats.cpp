@@ -1,8 +1,8 @@
-#include "stats.hpp"
+#include "lcdtap/pico2/stats.hpp"
 
 #include "hardware/pio.h"
 
-#include "config.h"
+namespace lcdtap::pico2 {
 
 // =============================================================================
 // Module-level state
@@ -48,26 +48,10 @@ static void sampleRaw(RawCounters* c) {
   // Ring words carry one byte each, so words == bytes.
   c->rxDropBytes = gSrc.spi->dropWords + gSrc.i2c->dropWords;
   c->rxHwOverflow = gPioStallCount + gSrc.i2c->hwOverflowCount;
-  switch (gSrc.outputIf) {
-    case OutputInterface::NTSC:
-    case OutputInterface::PAL:
-      c->txUnderrun = gSrc.cvbs->underrunCount;
-      c->txFrames = gSrc.cvbs->frame;
-      break;
-    case OutputInterface::DISPLAY_LINK:
-      // The adapter self-refreshes; there is no line-synchronous underrun.
-      c->txUnderrun = 0;
-      c->txFrames = gSrc.displaylink->frameCount;
-      break;
-    case OutputInterface::UVC:
-      // Underrun = YUY2 payloads padded because the producer fell behind.
-      c->txUnderrun = gSrc.uvc->underrunCount;
-      c->txFrames = gSrc.uvc->framesSent;
-      break;
-    default:
-      c->txUnderrun = gSrc.hstx->underrunCount;
-      c->txFrames = gSrc.hstx->frame;
-      break;
+  c->txUnderrun = 0;
+  c->txFrames = 0;
+  if (gSrc.txCounters) {
+    gSrc.txCounters(&c->txUnderrun, &c->txFrames, gSrc.txCtx);
   }
   c->hwResets = gSrc.lcdtap->getHwResetCount();
   c->unknownCmds = gSrc.lcdtap->getUnknownCmdCount();
@@ -95,9 +79,10 @@ void statsTick(uint64_t nowMs) {
   // behind the bus and input bits were lost before the ring buffer. Sticky
   // flag, write-1-to-clear; polled at 1 Hz.
   if (*gSrc.currentIface != lcdtap::BusType::I2C) {
-    const uint32_t bit = 1u << (PIO_FDEBUG_RXSTALL_LSB + SPI_SM);
-    if (SPI_PIO->fdebug & bit) {
-      SPI_PIO->fdebug = bit;
+    const PIO pio = gSrc.spi->cfg.pio;
+    const uint32_t bit = 1u << (PIO_FDEBUG_RXSTALL_LSB + gSrc.spi->cfg.sm);
+    if (pio->fdebug & bit) {
+      pio->fdebug = bit;
       ++gPioStallCount;
     }
   }
@@ -162,3 +147,5 @@ void statsReset() {
   gSrc.spi->backlogMaxWords = 0;
   gSrc.i2c->backlogMaxWords = 0;
 }
+
+}  // namespace lcdtap::pico2

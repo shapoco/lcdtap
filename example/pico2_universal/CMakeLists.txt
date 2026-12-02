@@ -22,10 +22,7 @@ add_executable(lcdtap_pico2_universal
     src/main.cpp
     src/displaylink_out.cpp
     src/flash_config.cpp
-    src/stats.cpp
     src/uart_intf.cpp
-    src/usb_descriptors.cpp
-    src/uvc_out.cpp
 )
 
 # Pico_USB_Disp compiles as part of this target (INTERFACE sources), so its
@@ -51,6 +48,7 @@ endforeach()
 target_link_libraries(lcdtap_pico2_universal
     pico2_common      # pulls in lcdtap, hstx driver, hardware_dma/gpio/i2c/irq/pio
     pico2_json_cdc    # USB CDC transport for the JSON interface
+    pico2_uvc         # UVC output + CDC/reset/UVC USB descriptors
     pico_usb_disp     # DisplayLink output (PIO USB FS host)
     pico_stdlib
     pico_multicore
@@ -64,15 +62,6 @@ target_link_libraries(lcdtap_pico2_universal
 # Enable USB CDC stdio; disable UART stdio
 pico_enable_stdio_usb(lcdtap_pico2_universal 1)
 
-# stdio_usb keeps owning TinyUSB (init + background task) but the descriptors
-# come from src/usb_descriptors.cpp, which appends the UVC function to the
-# SDK's CDC + reset composition. include/tusb_config.h shadows the SDK's.
-target_compile_definitions(lcdtap_pico2_universal PRIVATE
-    PICO_STDIO_USB_USE_DEFAULT_DESCRIPTORS=0
-    # usb_descriptors.cpp registers the reset driver itself, next to a guard
-    # for the TinyUSB video class driver.
-    PICO_USB_RESET_INCLUDE_DEFAULT_APP_DRIVER_CB=0
-)
 pico_enable_stdio_uart(lcdtap_pico2_universal 0)
 
 # Generate UF2 for drag-and-drop flashing

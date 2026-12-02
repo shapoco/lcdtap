@@ -29,10 +29,11 @@ bool pwmAcquire(CompositeOutState *s) {
 
   s->sinkState.pwm.slice = pwm_gpio_to_slice_num(pin);
   s->sinkState.pwm.channel = pwm_gpio_to_channel(pin);
-  // A 16-bit DMA write to &pwm_hw->slice[n].cc lands in the low halfword,
-  // which is channel A. An odd GPIO would be channel B and need a different
-  // write address, so reject it rather than silently driving the wrong pin.
-  if (s->sinkState.pwm.channel != PWM_CHAN_A) return false;
+  // Either channel works with the same write address: RP2350 IO registers
+  // ignore the access width and replicate a narrow write across all 32 bits,
+  // so the 16-bit DMA write to &pwm_hw->slice[n].cc loads the same compare
+  // value into both the A (low) and B (high) halves. The other channel's pin
+  // is not switched to the PWM function, so it is unaffected.
 
   gpio_set_function(pin, GPIO_FUNC_PWM);
   gpio_set_drive_strength(pin, GPIO_DRIVE_STRENGTH_12MA);
@@ -48,7 +49,7 @@ void pwmConfigure(CompositeOutState *s) {
   pwm_init(s->sinkState.pwm.slice, &c, /*start=*/false);
   // Preload blanking so the gap between configure() and the first DMA
   // transfer is a valid level rather than whatever was left in the register.
-  pwm_set_chan_level(s->sinkState.pwm.slice, PWM_CHAN_A,
+  pwm_set_chan_level(s->sinkState.pwm.slice, s->sinkState.pwm.channel,
                      (uint16_t)s->enc.codeBlank);
 }
 
@@ -61,7 +62,7 @@ void pwmPark(CompositeOutState *s) {
   // it would freeze the pin at whatever duty was mid-flight, which is an
   // arbitrary DC offset into the receiver; holding blanking gives a clean
   // black frame instead.
-  pwm_set_chan_level(s->sinkState.pwm.slice, PWM_CHAN_A,
+  pwm_set_chan_level(s->sinkState.pwm.slice, s->sinkState.pwm.channel,
                      (uint16_t)s->enc.codeBlank);
 }
 

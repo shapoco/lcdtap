@@ -110,6 +110,13 @@ void i2cSlaveDeinit(I2cSlaveState *s) {
   uint irqNum = (s->cfg.i2c == i2c0) ? I2C0_IRQ : I2C1_IRQ;
   irq_set_enabled(irqNum, false);
   i2c_deinit(s->cfg.i2c);
+  // Hand the pins back as plain inputs in their power-on pad state
+  // (pull-down instead of the bus pull-ups): on hosts where SDA/SCL share
+  // pins with the SPI inputs (XIAO RP2350) they become SCLK/MOSI next.
+  for (uint pin : {s->cfg.pinSda, s->cfg.pinScl}) {
+    gpio_init(pin);
+    gpio_pull_down(pin);
+  }
   s->readIdx = 0;
   s->writeIdx = 0;
   s->rxState = I2cRxState::WAIT_CTRL;
