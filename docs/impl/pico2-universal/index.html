@@ -57,7 +57,7 @@
 
     <h2>Features</h2>
     <ul>
-      <li>DVI-D Video Output (640x480@60Hz, 1280x720@30Hz)</li>
+      <li>DVI-D Video Output (640x480@60Hz, 1280x720@60Hz)</li>
       <li>Support for SPI, I2C, 8-bit Parallel (see <a href="../../#header_pinout">Recommended Header Pinout</a>)</li>
       <li>Configuration changes via OSD and 5 buttons</li>
       <li>Configuration changes and still image capture using browser</li>
@@ -74,12 +74,17 @@
       or <a href="https://rennigou.jp/app" target="_blank">萌购任你购</a>.
     </p>
 
-    <h2>Prebuilt Firmware</h2>
-    <p>
-      Available for download from
-      <a href="https://github.com/shapoco/lcdtap/releases" target="_blank">
-      Releases</a>.
-    </p>
+    <h2>Download Pre-built Firmware</h2>
+    <ol>
+      <li>
+        Download the zip from the <a href="https://github.com/shapoco/lcdtap/releases">releases</a>
+        and extract the UF2 file.
+      </li>
+      <li>
+        Connect the board to your computer while holding the BOOTSEL button, and copy the
+        extracted <code>.uf2</code> file to the mounted storage.
+      </li>
+    </ol>
 
     <h2>Schematics</h2>
     <p>
@@ -92,18 +97,6 @@
       <img src="https://github.com/shapoco/lcdtap/raw/main/example/pico2_universal/image/schematics.png"
         class="large-img" alt="LcdTap-Pico2 Universal Schematic" />
     </p>
-
-    <h2>Download Pre-built Firmware</h2>
-    <ol>
-      <li>
-        Download the zip from the <a href="https://github.com/shapoco/lcdtap/releases">releases</a>
-        and extract <code>lcdtap_pico2_universal.uf2</code>.
-      </li>
-      <li>
-        Connect Raspberry Pi Pico 2 to your computer while holding the BOOTSEL button, and copy the
-        extracted <code>.uf2</code> file to the mounted storage.
-      </li>
-    </ol>
 
     <h2>OSD Menu</h2>
     <p>
