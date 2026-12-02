@@ -33,23 +33,102 @@
     }
   </script>
 
-  <link rel="stylesheet" href="style.css">
-  <title>LcdTap-Pico2 Universal: Alternative Output Interface</title>
-  <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="shortcut icon" href="./favicon.ico">
+  <link rel="stylesheet" href="../../style.css">
+  <title>LcdTap-Pico2 Universal</title>
+  <link rel="icon" type="image/png" href="../../favicon.png">
+  <link rel="shortcut icon" href="../../favicon.ico">
 </head>
 
 <body>
   <header>
-    <a href="/"><img src="/image/logo.png" class="logo" />LcdTap</a> |
-    LcdTap-Pico2 Universal Alternative Output Interface
+    <a href="../../"><img src="../../image/logo.png" class="logo" />LcdTap</a> |
+    <a href="../../#implementations">Implementations</a>
   </header>
   <main>
     <h1>
-      LcdTap-Pico2 Universal: Alternative Output Interface
+      LcdTap-Pico2 Universal
     </h1>
+    <p>
+      LcdTap-Pico2 Universal is an LcdTap application for Raspberry Pi Pico 2.
+    </p>
+    <p>
+      <img src="../../image/pico2-universal-boards.jpg" class="large-img" />
+    </p>
 
-    <h3>Composite Video Output</h3>
+    <h2>Features</h2>
+    <ul>
+      <li>DVI-D Video Output (640x480@60Hz, 1280x720@30Hz)</li>
+      <li>Support for SPI, I2C, 8-bit Parallel (see <a href="../../#header_pinout">Recommended Header Pinout</a>)</li>
+      <li>Configuration changes via OSD and 5 buttons</li>
+      <li>Configuration changes and still image capture using browser</li>
+      <li><a href="#alt_output">Alternative output interfaces</a> (Composite Video, DisplayLink, USB Camera)</li>
+    </ul>
+
+    <h2>Purchase PCB</h2>
+    <p>
+      Pre-assembled PCBs are available for purchase at
+      <a href="https://shapoco.booth.pm/items/8593353" target="_blank">BOOTH</a>.
+      While sales are primarily intended for Japan,
+      international orders are also possible through
+      <a href="https://media.buyee.jp/guide/addtobuyee/en/booth.html" target="_blank">Buyee</a>
+      or <a href="https://rennigou.jp/app" target="_blank">萌购任你购</a>.
+    </p>
+
+    <h2>Prebuilt Firmware</h2>
+    <p>
+      Available for download from
+      <a href="https://github.com/shapoco/lcdtap/releases" target="_blank">
+      Releases</a>.
+    </p>
+
+    <h2>Schematics</h2>
+    <p>
+      You can also build it yourself using Raspberry Pi Pico 2 and
+      <a href="https://github.com/Wren6991/Pico-DVI-Sock" target="_blank">Pico-DVI-Sock</a>.
+      In Japan, Pico-DVI-Sock is available for purchase at
+      <a href="https://www.switch-science.com/products/7431" target="_blank">Switch Science</a>.
+    </p>
+    <p>
+      <img src="https://github.com/shapoco/lcdtap/raw/main/example/pico2_universal/image/schematics.png"
+        class="large-img" alt="LcdTap-Pico2 Universal Schematic" />
+    </p>
+
+    <h2>Download Pre-built Firmware</h2>
+    <ol>
+      <li>
+        Download the zip from the <a href="https://github.com/shapoco/lcdtap/releases">releases</a>
+        and extract <code>lcdtap_pico2_universal.uf2</code>.
+      </li>
+      <li>
+        Connect Raspberry Pi Pico 2 to your computer while holding the BOOTSEL button, and copy the
+        extracted <code>.uf2</code> file to the mounted storage.
+      </li>
+    </ol>
+
+    <h2>OSD Menu</h2>
+    <p>
+      Press the Enter key to open the configuration menu.
+    </p>
+    <p>
+      <img src="../../image/osd.png" class="large-img" />
+    </p>
+
+    <h2>USB Serial Interface</h2>
+    <p>
+      Serial Interface is available from
+      <a href="https://shapoco.github.io/lcdtap/monitor/" target="_blank">LcdTap Monitor</a>.
+    </p>
+    <p>
+      <img src="../../image/web-app.png" class="large-img" style="border: solid 1px #ccc;" />
+    </p>
+
+    <h2 id="alt_output">Alternative Output Interface</h2>
+    <p>
+      LcdTap-Pico2 Universal supports composite video output,
+      DisplayLink output and USB camera (UVC) output as alternative output interfaces.
+    </p>
+
+    <h3 id="composite_out">Composite Video Output</h3>
     <p>
       See also: <a href="https://blog.shapoco.net/2026/0729-use-crt-as-spi-display/" target="_blank">
         アナログテレビを I2C/SPI ディスプレイとして使う</a>
@@ -65,7 +144,7 @@
       Also, the R-2R method cannot be used simultaneously with I2C bus mode.
     </p>
     <p>
-      <img src="image/composite-out-schematics.png" class="large-img" />
+      <img src="../../image/composite-out-schematics.png" class="large-img" />
     </p>
     <p>
       The boards sold at BOOTH have 47Ω damping resistors inserted in series on the GPIO pins,
@@ -78,18 +157,18 @@
     </p>
     <p>
       If video output does not appear and OSD control becomes unavailable,
-      please use <a href="./monitor/">LcdTap Monitor</a> to correct output interface,
+      please use <a href="../../monitor/">LcdTap Monitor</a> to correct output interface,
       or reset LcdTap while pressing the left key to initialize the settings.
     </p>
 
-    <h3>DisplayLink Output</h3>
+    <h3 id="displaylink_out">DisplayLink Output</h3>
     <p>
       LcdTap-Pico2 Universal supports DisplayLink output
       (powered by <a href="https://github.com/htlabnet/Pico_USB_Disp">Pico_USB_Disp</a>).
       <strong>Only DisplayLink DL-1x0 / DL-1x5 generation adapters are supported.</strong>
     </p>
     <p>
-      <img src="image/displaylink-out-schematics.png" class="large-img" />
+      <img src="../../image/displaylink-out-schematics.png" class="large-img" />
     </p>
     <p>
       As shown in the diagram above, connect the USB connector of the DisplayLink adapter
@@ -108,7 +187,7 @@
       A reset is required after switching.
     </p>
 
-    <h3>USB Camera (UVC) Output</h3>
+    <h3 id="uvc_out">USB Camera (UVC) Output</h3>
     <p>
       LcdTap-Pico2 Universal can show the LCD image on a PC as a standard USB camera (UVC),
       over the same USB cable as the serial interface. No driver or extra wiring is required.
@@ -134,10 +213,15 @@
       The frame rate is limited by USB Full-Speed (about 1 MB/s) and by the JPEG encoder.
       Only one application can use the camera at a time. Tested with Windows 11.
     </p>
+
+    <h2>Technical Details</h2>
+    <p>
+      See <a href="https://github.com/shapoco/lcdtap/tree/main/example/pico2_universal">example/pico2_universal</a>.
+    </p>
   </main>
 
   <footer>
-    <a href="/">LcdTap</a> by <a href="https://x.com/shapoco" target="_blank">@shapoco</a>
+    <a href="../../">LcdTap</a> by <a href="https://x.com/shapoco" target="_blank">@shapoco</a>
   </footer>
 </body>
 

@@ -1,5 +1,6 @@
 build/
 release/
+!/assets/release/
 tmp.*
 tmp.*/
 venv/

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0">
+
+  <meta name="keywords"
+    content="LcdTap, LcdTap-Pico2, Raspberry Pi Pico 2, PicoDVI, DVHSTX, DVI for HSTX, LCD Controller, ST7735, ST7789, ILI9341, ILI9342, ILI9488, SSD1306, SSD1309, SSD1331" />
+  <meta name="description"
+    content="LcdTap is a library and its implementation that receives LCD controller commands and outputs the framebuffer as a DVI-D signal.">
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@shapoco" />
+  <meta property="og:url" content="https://shapoco.github.io/lcdtap/" />
+  <meta property="og:title" content="LcdTap: Mirror and Capture SPI/I2C LCD" />
+  <meta property="og:description"
+    content="LcdTap is a library and its implementation that receives LCD controller commands and outputs the framebuffer as a DVI-D signal." />
+  <meta property="og:image" content="https://shapoco.github.io/lcdtap/image/card.png" />
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJ53WNQ22G"></script>
+  <script>
+    var remoteHost = window.location.hostname;
+    if (remoteHost == "localhost") {
+      console.log(`Google Analytics disabled on: '${remoteHost}'`);
+    }
+    else {
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', 'G-KJ53WNQ22G');
+    }
+  </script>
+
+  <link rel="stylesheet" href="../../style.css">
+  <title>LcdTap-Tab5</title>
+  <link rel="icon" type="image/png" href="../../favicon.png">
+  <link rel="shortcut icon" href="../../favicon.ico">
+</head>
+
+<body>
+  <header>
+    <a href="../../"><img src="../../image/logo.png" class="logo" />LcdTap</a> |
+    <a href="../../#implementations">Implementations</a>
+  </header>
+  <main>
+    <h1>
+      LcdTap-Tab5
+    </h1>
+    <p>
+      <img src="./card.jpg" class="large-img" />
+    </p>
+
+    <h2>Overview</h2>
+    <p>
+      LcdTap-Tab5 is an LcdTap implementation for M5Stack Tab5.
+      It receives LCD controller commands via SPI or I2C and renders the screen
+      on the built-in 1280x720 display, so the Tab5 acts as a large SPI/I2C LCD.
+    </p>
+
+    <h2>Features</h2>
+    <ul>
+      <li>I2C slave on the Grove connector (SSD1306 compatible, address 0x3C)</li>
+      <li>4-wire SPI slave on the M-Bus connector</li>
+      <li>Configuration changes via OSD and on-screen keypad (tap the screen to show it)</li>
+      <li>Settings are saved on the device</li>
+    </ul>
+    <p>
+      I2C is selected by default. To switch to SPI, select 4-Line SPI in the Interface menu of the OSD.
+      Controllers other than SSD1306 can be selected, but may not work correctly
+      due to performance and hardware constraints.
+    </p>
+
+    <h2>Prebuilt Firmware</h2>
+    <p>
+      Available for download from
+      <a href="https://github.com/shapoco/lcdtap/releases" target="_blank">
+      Releases</a> or 
+      <a href="https://burner.m5stack.com/device/tab5" target="_blank">
+      M5 Burner</a>.
+    </p>
+
+    <h2>Technical Details</h2>
+    <p>
+      For wiring, firmware and build instructions, see
+      <a href="https://github.com/shapoco/lcdtap/tree/main/example/m5tab5" target="_blank">example/m5tab5</a>.
+    </p>
+
+  </main>
+
+  <footer>
+    <a href="../../">LcdTap</a> by <a href="https://x.com/shapoco" target="_blank">@shapoco</a>
+  </footer>
+</body>
+
+</html>

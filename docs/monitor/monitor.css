@@ -50,6 +50,19 @@ header h1 {
   flex-shrink: 0;
 }
 
+/* Site navigation in the header (GitHub Pages only; not shown on the device-served page) */
+header .nav-home {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 16px;
+  color: var(--accent);
+  text-decoration: none;
+}
+header .nav-home:hover { color: var(--accent-hover); }
+header .nav-home .logo { height: 40px; margin-right: 0.5rem; }
+header .nav-sep { color: var(--text); font-size: 16px; }
+
 .conn-status {
   display: flex;
   align-items: center;

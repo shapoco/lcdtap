@@ -38,6 +38,7 @@ import { initApp } from './monitor.js';
 initApp({
   conn: new SerialConnection(),
   title: 'LcdTap Monitor',
+  homeUrl: '../',
   transports: [
     { id: 'webserial', label: 'WebSerial' },
     { id: 'webusb',    label: 'WebUSB' },

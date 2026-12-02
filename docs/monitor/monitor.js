@@ -80,15 +80,20 @@ export function textBufferToString(bytes, cols, rows) {
 
 // ─── App markup ─────────────────────────────────────────────────────────────
 
-function appMarkup(title, transports) {
+function appMarkup(title, transports, homeUrl) {
   const transportSelect = transports.length >= 2 ? `
     <select id="transport-select">
       ${transports.map(t => `<option value="${t.id}">${t.label}</option>`).join('\n      ')}
     </select>` : '';
 
+  // Link back to the site top; omitted on the device-served page.
+  const nav = homeUrl ? `
+  <a href="${homeUrl}" class="nav-home"><img src="${homeUrl}image/logo.png" class="logo" alt="" />LcdTap</a>
+  <span class="nav-sep">|</span>` : '';
+
   return `
 <!-- ── Header ──────────────────────────────────────────── -->
-<header>
+<header>${nav}
   <h1>${title}</h1>
   <div class="conn-status">
     <div class="conn-dot" id="conn-dot"></div>
@@ -222,8 +227,9 @@ export function initApp({
   defaultTransport = null,
   getConnectArg = null,     // (transportId) => argument for conn.connect()
   autoConnect = false,
+  homeUrl = null,           // site top URL (with trailing slash); shows the header nav
 } = {}) {
-  document.getElementById('app').innerHTML = appMarkup(title, transports);
+  document.getElementById('app').innerHTML = appMarkup(title, transports, homeUrl);
 
   // ─── App State ────────────────────────────────────────────────────────────
 

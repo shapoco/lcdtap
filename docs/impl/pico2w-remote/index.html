@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0">
+
+  <meta name="keywords"
+    content="LcdTap, LcdTap-Pico2, Raspberry Pi Pico 2, PicoDVI, DVHSTX, DVI for HSTX, LCD Controller, ST7735, ST7789, ILI9341, ILI9342, ILI9488, SSD1306, SSD1309, SSD1331" />
+  <meta name="description"
+    content="LcdTap is a library and its implementation that receives LCD controller commands and outputs the framebuffer as a DVI-D signal.">
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@shapoco" />
+  <meta property="og:url" content="https://shapoco.github.io/lcdtap/" />
+  <meta property="og:title" content="LcdTap: Mirror and Capture SPI/I2C LCD" />
+  <meta property="og:description"
+    content="LcdTap is a library and its implementation that receives LCD controller commands and outputs the framebuffer as a DVI-D signal." />
+  <meta property="og:image" content="https://shapoco.github.io/lcdtap/image/card.png" />
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJ53WNQ22G"></script>
+  <script>
+    var remoteHost = window.location.hostname;
+    if (remoteHost == "localhost") {
+      console.log(`Google Analytics disabled on: '${remoteHost}'`);
+    }
+    else {
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', 'G-KJ53WNQ22G');
+    }
+  </script>
+
+  <link rel="stylesheet" href="../../style.css">
+  <title>LcdTap-Pico2W Remote</title>
+  <link rel="icon" type="image/png" href="../../favicon.png">
+  <link rel="shortcut icon" href="../../favicon.ico">
+</head>
+
+<body>
+  <header>
+    <a href="../../"><img src="../../image/logo.png" class="logo" />LcdTap</a> |
+    <a href="../../#implementations">Implementations</a>
+  </header>
+  <main>
+    <h1>
+      LcdTap-Pico2W Remote
+    </h1>
+    <p>
+      <img src="../../image/pico2w-remote-cover.jpg" class="large-img" />
+    </p>
+
+    <h2>Overview</h2>
+    <p>
+      LcdTap-Pico2W Remote is an LcdTap implementation for Raspberry Pi Pico 2 W.
+      Using the same input interface as
+      <a href="../pico2-universal/">LcdTap-Pico2 Universal</a>
+      (I2C / 4-wire SPI / 3-wire SPI / 8-bit parallel with identical pin layout),
+      it captures LCD controller traffic and lets you read the screen over WiFi, without video output.
+    </p>
+
+    <h2>Features</h2>
+    <ul>
+      <li>Built-in Web UI, the same as LcdTap Monitor, served by the device itself</li>
+      <li>HTTP JSON API with the same command set as the USB serial interface</li>
+      <li>mDNS support (<code>http://lcdtap.local/</code> by default)</li>
+      <li>Settings are stored in Flash</li>
+    </ul>
+
+    <h2>Prebuilt Firmware</h2>
+    <p>
+      Available for download from
+      <a href="https://github.com/shapoco/lcdtap/releases" target="_blank">
+      Releases</a>.
+    </p>
+
+    <h2>Setup</h2>
+    <ol>
+      <li>
+        Download the zip from the
+        <a href="https://github.com/shapoco/lcdtap/releases" target="_blank">releases</a>
+        and extract <code>lcdtap_pico2w_remote.uf2</code>.
+      </li>
+      <li>
+        Connect Raspberry Pi Pico 2 W to your computer while holding the BOOTSEL button, and copy the
+        extracted <code>.uf2</code> file to the mounted storage.
+      </li>
+      <li>
+        Open <a href="../../remote/">LcdTap Remote Setup</a> in your browser,
+        connect via WebSerial, and write the SSID, passphrase, etc.
+      </li>
+      <li>
+        The device reboots and connects to WiFi. Once the LED stays on,
+        open <code>http://lcdtap.local/</code> (or the IP address) in your browser.
+      </li>
+    </ol>
+
+    <h2>Technical Details</h2>
+    <p>
+      See <a href="https://github.com/shapoco/lcdtap/tree/main/example/pico2w_remote" target="_blank">example/pico2w_remote</a>.
+    </p>
+
+  </main>
+
+  <footer>
+    <a href="../../">LcdTap</a> by <a href="https://x.com/shapoco" target="_blank">@shapoco</a>
+  </footer>
+</body>
+
+</html>

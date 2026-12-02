@@ -46,7 +46,9 @@
     </h1>
 
     <p style="text-align: center;">
-      <a href="https://github.com/shapoco/lcdtap/" target="_blank">GitHub Repository</a>
+      <a href="https://github.com/shapoco/lcdtap/" target="_blank">GitHub Repository</a> |
+      <a href="./monitor/" target="_blank">Serial Interface</a> |
+      <a href="./remote/" target="_blank">Remote Setup</a>
     </p>
 
     <div id="shpcstamp_wrap" style="text-align: center;"></div>
@@ -88,89 +90,34 @@
       <li>Supported Pixel Formats: Monochrome, RGB111, RGB332, RGB444, RGB565, RGB666</li>
     </ul>
 
-    <h2 id="lcdtap_pico2_universal">LcdTap-Pico2 Universal</h2>
-
-    <p>
-      LcdTap-Pico2 Universal is an LcdTap application for Raspberry Pi Pico 2.
-    </p>
-    <p>
-      <img src="image/pico2-universal-boards.jpg" class="large-img" />
-    </p>
-
-    <h3>Features</h3>
-    <ul>
-      <li>DVI-D Video Output (640x480@60Hz, 1280x720@30Hz)</li>
-      <li>Support for SPI, I2C, 8-bit Parallel</li>
-      <li>Configuration changes via OSD and 5 buttons</li>
-      <li>Configuration changes and still image capture using browser</li>
-      <li>Alternative output interfaces (Composite Video, DisplayLink, USB Camera)</li>
+    <h2 id="implementations">Implementations</h2>
+    <ul class="card-list">
+      <li>
+        <a href="./impl/pico2-universal/"><img src="./impl/pico2-universal/card.jpg" /><br>
+          LcdTap-Pico2<br>
+          Universal
+        </a>
+      </li>
+      <li>
+        <a href="./impl/xiao-rp2350/"><img src="./impl/xiao-rp2350/card.jpg" /><br>
+          LcdTap-XIAO<br>
+          RP2350
+        </a>
+      </li>
+      <li>
+        <a href="./impl/pico2w-remote/"><img src="./impl/pico2w-remote/card.jpg" /><br>
+          LcdTap-Pico2W<br>
+          Remote
+        </a>
+      </li>
+      <li>
+        <a href="./impl/tab5/"><img src="./impl/tab5/card.jpg" /><br>
+          LcdTap-Tab5
+        </a>
+      </li>
     </ul>
 
-    <h3>Purchase PCB</h3>
-    <p>
-      Pre-assembled PCBs are available for purchase at
-      <a href="https://shapoco.booth.pm/items/8593353" target="_blank">BOOTH</a>.
-      While sales are primarily intended for Japan,
-      international orders are also possible through
-      <a href="https://media.buyee.jp/guide/addtobuyee/en/booth.html" target="_blank">Buyee</a>
-      or <a href="https://rennigou.jp/app" target="_blank">萌购任你购</a>.
-    </p>
-
-    <h3>Schematics</h3>
-    <p>
-      You can also build it yourself using Raspberry Pi Pico 2 and
-      <a href="https://github.com/Wren6991/Pico-DVI-Sock" target="_blank">Pico-DVI-Sock</a>.
-      In Japan, Pico-DVI-Sock is available for purchase at
-      <a href="https://www.switch-science.com/products/7431" target="_blank">Switch Science</a>.
-    </p>
-    <p>
-      <img src="https://github.com/shapoco/lcdtap/raw/main/example/pico2_universal/image/schematics.png"
-        class="large-img" alt="LcdTap-Pico2 Universal Schematic" />
-    </p>
-
-    <h3>Download Pre-built Firmware</h3>
-    <ol>
-      <li>
-        Download the zip from the <a href="https://github.com/shapoco/lcdtap/releases">releases</a>
-        and extract <code>lcdtap_pico2_universal.uf2</code>.
-      </li>
-      <li>
-        Connect Raspberry Pi Pico 2 to your computer while holding the BOOTSEL button, and copy the
-        extracted <code>.uf2</code> file to the mounted storage.
-      </li>
-    </ol>
-
-    <h3>OSD Menu</h3>
-    <p>
-      Press the Enter key to open the configuration menu.
-    </p>
-    <p>
-      <img src="./image/osd.png" class="large-img" />
-    </p>
-
-    <h3>USB Serial Interface</h3>
-    <p>
-      Serial Interface is available from
-      <a href="https://shapoco.github.io/lcdtap/monitor/" target="_blank">LcdTap Monitor</a>.
-    </p>
-    <p>
-      <img src="./image/web-app.png" class="large-img" style="border: solid 1px #ccc;" />
-    </p>
-
-    <h3>Alternative Output Interface</h3>
-    <p>
-      LcdTap-Pico2 Universal supports composite video output,
-      DisplayLink output and USB camera (UVC) output as alternative output interfaces.
-      For more details, see
-      <a href="./pico2-universal-alt-output.html">Alternative Output Interface</a>.
-    </p>
-
-    <h3>Technical Details</h3>
-    <p>
-      See <a href="https://github.com/shapoco/lcdtap/tree/main/example/pico2_universal">example/pico2_universal</a>.
-    </p>
-
-    <h3 id="cases">Cases</h3>
+    <h2 id="cases">Cases</h2>
     <p>
       If you try LcdTap, I would be happy if you could tweet your connection and
       setup details with the
@@ -252,22 +199,6 @@
         </a>
       </li>
     </ul>
-
-    <h2>Other Implementations</h2>
-
-    <h3>LcdTap-Pico2W Remote</h3>
-    <p>
-      LcdTap implementation for Raspberry Pi Pico 2 W. Using the same input interface as
-      LcdTap-Pico2 Universal (I2C / 4-wire SPI / 3-wire SPI / 8-bit parallel with identical pin layout),
-      it captures LCD controller traffic and reads the screen without video output via WiFi.
-      See <a href="https://github.com/shapoco/lcdtap/blob/main/example/pico2w_remote">example/pico2w_remote</a>.
-    </p>
-
-    <h3>LcdTap-Tab5</h3>
-    <p>
-      LcdTap implementation for M5Stack Tab5.
-      See <a href="https://github.com/shapoco/lcdtap/blob/main/example/m5tab5">example/m5tab5</a>.
-    </p>
 
     <h2 id="header_pinout">Recommended Header Pinout / Cable Color</h2>
 

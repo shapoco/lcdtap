@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0">
+
+  <meta name="keywords"
+    content="LcdTap, LcdTap-Pico2, Raspberry Pi Pico 2, PicoDVI, DVHSTX, DVI for HSTX, LCD Controller, ST7735, ST7789, ILI9341, ILI9342, ILI9488, SSD1306, SSD1309, SSD1331" />
+  <meta name="description"
+    content="LcdTap is a library and its implementation that receives LCD controller commands and outputs the framebuffer as a DVI-D signal.">
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@shapoco" />
+  <meta property="og:url" content="https://shapoco.github.io/lcdtap/" />
+  <meta property="og:title" content="LcdTap: Mirror and Capture SPI/I2C LCD" />
+  <meta property="og:description"
+    content="LcdTap is a library and its implementation that receives LCD controller commands and outputs the framebuffer as a DVI-D signal." />
+  <meta property="og:image" content="https://shapoco.github.io/lcdtap/image/card.png" />
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJ53WNQ22G"></script>
+  <script>
+    var remoteHost = window.location.hostname;
+    if (remoteHost == "localhost") {
+      console.log(`Google Analytics disabled on: '${remoteHost}'`);
+    }
+    else {
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', 'G-KJ53WNQ22G');
+    }
+  </script>
+
+  <link rel="stylesheet" href="../../style.css">
+  <title>LcdTap-XIAO RP2350</title>
+  <link rel="icon" type="image/png" href="../../favicon.png">
+  <link rel="shortcut icon" href="../../favicon.ico">
+</head>
+
+<body>
+  <header>
+    <a href="../../"><img src="../../image/logo.png" class="logo" />LcdTap</a> |
+    <a href="../../#implementations">Implementations</a>
+  </header>
+  <main>
+    <h1>
+      LcdTap-XIAO RP2350
+    </h1>
+    <p>
+      <img src="../../image/xiao-rp2350-cover.jpg" class="large-img" />
+    </p>
+    
+    <h2>Overview</h2>
+    <p>
+      LcdTap-XIAO RP2350 is a reduced-feature version of LcdTap-Pico2 Universal, implemented for the
+      <a href="https://jp.seeedstudio.com/Seeed-XIAO-RP2350-p-5944.html" target="_blank">
+      Seeed Studio XIAO RP2350</a>.
+    </p>
+    <p>
+      It supports only SPI or I2C for input, and only UVC and composite video for output.
+      The UVC output supports the MJPEG and YUY2 formats.
+      The frame rate depends on the resolution; at 320x240 it is about 30 fps in MJPEG format.
+    </p>
+    <p>
+      Compared with the DVI-D output, image quality degradation and tearing are somewhat more noticeable.
+    </p>
+
+    <h2>Prebuilt Firmware</h2>
+    <p>
+      Available for download from
+      <a href="https://github.com/shapoco/lcdtap/releases" target="_blank">
+      Releases</a>.
+    </p>
+
+    <h2>Schematic</h2>
+    <p>
+      <img src="../../image/xiao-rp2350-schematics.png" class="large-img" />
+    </p>
+    <p>
+      Adding key switches lets you operate the OSD, but they are not required
+      because configuration can also be done via USB-CDC.
+    </p>
+    <p>
+      Composite video output is also possible by adding one resistor and one capacitor.
+    </p>
+
+    <h2>Recommended Connector Pin Assignment</h2>
+    <p>
+      <img src="../../image/xiao-rp2350-connector.png" class="large-img" />
+    </p>
+
+  </main>
+
+  <footer>
+    <a href="../../">LcdTap</a> by <a href="https://x.com/shapoco" target="_blank">@shapoco</a>
+  </footer>
+</body>
+
+</html>

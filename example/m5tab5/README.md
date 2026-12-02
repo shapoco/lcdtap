@@ -60,6 +60,19 @@ Notes on I2C wiring:
 
 Pre-built firmware is available on the [M5Burner](https://docs.m5stack.com/en/uiflow/m5burner/intro). Search for "LcdTap".
 
+It is also included in the zip file of the
+[releases](https://github.com/shapoco/lcdtap/releases) as
+`m5tab5/lcdtap_m5tab5.factory.bin` (bootloader, partition table and app merged
+into a single image to be written at 0x0). Flash it with the bundled script,
+which requires esptool (`pip install esptool`):
+
+```sh
+./upload.sh [PORT] [BAUD]    # PORT defaults to /dev/ttyACM0
+```
+
+If the port does not appear, put the Tab5 in download mode: hold the BOOT
+button (next to the USB-C port), tap RESET, then release BOOT.
+
 ## Build
 
 Uses native ESP-IDF (idf.py). **ESP-IDF v5.5.x is required**
